@@ -1,0 +1,74 @@
+{
+  "phase": "Phase_0_v0.1.1",
+  "overall_exit_gate_0_pass": true,
+  "system_and_gpu": {
+    "python": "3.13.18",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "cpu_count": 12,
+    "nvidia_smi": "NVIDIA L4, 23034 MiB, 580.82.07",
+    "packages": {
+      "mujoco": "4.1.0",
+      "mujoco_warp": "4.1.0",
+      "warp": "1.20.1",
+      "torch": "2.14.1+cu130",
+      "jax": "0.12.1",
+      "rsl_rl": "installed",
+      "optuna": "5.1.0",
+      "rliable": "installed"
+    }
+  },
+  "gate_0a_physics_parity": {
+    "gate_0a_pass": true,
+    "cpu_steps_per_sec": 30430.7,
+    "cpu_max_contacts": 1,
+    "cpu_tip_final_m": [0.03638, 0.0499, 0.17969],
+    "warp_tip_final_m": [0.03638, 0.0499, 0.17968],
+    "max_qpos_diff_rad": 0.0,
+    "tip_parity_diff_mm": 0.0002,
+    "comparison_note_311_vs_410": {
+      "mujoco_3_11_0_tip_diff_mm": 1.1044,
+      "mujoco_4_1_0_tip_diff_mm": 0.0002,
+      "parity_improvement_factor": 5522.0,
+      "mujoco_3_11_0_1024w_sps": 1167496.9,
+      "mujoco_4_1_0_1024w_sps": 1619991.4
+    },
+    "gpu_scaling": {
+      "64": {"elapsed_sec": 0.0813, "steps_per_sec": 157514.9, "nan_count": 0},
+      "512": {"elapsed_sec": 0.1121, "steps_per_sec": 913289.6, "nan_count": 0},
+      "1024": {"elapsed_sec": 0.1264, "steps_per_sec": 1619991.4, "nan_count": 0},
+      "2048": {"elapsed_sec": 0.162, "steps_per_sec": 2529101.1, "nan_count": 0},
+      "4096": {"elapsed_sec": 0.245, "steps_per_sec": 3343865.6, "nan_count": 0}
+    },
+    "spool_drum_check": "PASS (nworld=16, nans=0)"
+  },
+  "gate_0b_datasets_audit": {
+    "D2_opencr_mujoco": {
+      "ftdcr_v4_train_shape": [1620, 14],
+      "ftdcr_v6_train_shape": [1019, 14],
+      "sorosim_statics_files": [
+        "SpringSteelRodMuJoCo_dataStatics.csv",
+        "TPURodMuJoCo_dataStatics.csv"
+      ],
+      "sorosim_dynamics_count": 20,
+      "pass": true
+    },
+    "D3_zenodo_15584329": {
+      "size_mb": 10.43,
+      "shape": [240001, 3],
+      "columns": ["Input", "Output", "Time"],
+      "null_count": 0,
+      "pass": true
+    },
+    "D1_figshare_31990188": {
+      "data_zip_gb": 2.694,
+      "download_or_cache_sec": 68.8,
+      "total_archive_entries": 596,
+      "processed_csv_count": 225,
+      "tendon_tension_trials": 31,
+      "fbg_strain_trials": 30,
+      "contact_wrench_trials": 5,
+      "pass": true
+    },
+    "gate_0b_pass": true
+  }
+}
