@@ -25,12 +25,13 @@ from src.telemetry import HeartbeatLogger
 
 
 FIGSHARE_D1_FILES = {
-    "data.zip": "https://ndownloader.figshare.com/files/69262972",
-    "code.zip": "https://ndownloader.figshare.com/files/69262969",
-    "custom_components.zip": "https://ndownloader.figshare.com/files/65558259",
+    "data.zip": "https://api.figshare.com/v2/file/download/69262972",
+    "code.zip": "https://api.figshare.com/v2/file/download/69262969",
+    "custom_components.zip": "https://api.figshare.com/v2/file/download/65558259",
 }
-ZENODO_D3_URL = "https://zenodo.org/records/15584329/files/data.csv?download=1"
+ZENODO_D3_URL = "https://zenodo.org/api/records/15584329/files/data.csv/content"
 OPENCR_REPO_URL = "https://github.com/ContinuumRoboticsLab/opencr-mujoco.git"
+HTTP_HEADERS = {"User-Agent": "Paper05-TDCR-Research/0.1.1 (Academic Research; Python requests)"}
 
 
 def get_system_and_gpu_info() -> Dict[str, Any]:
@@ -135,9 +136,9 @@ def run_gate_0a_physics_parity(hb: HeartbeatLogger) -> Dict[str, Any]:
     max_qpos_diff = float(np.max(np.abs(warp_qpos_final - cpu_qpos_final)))
     tip_diff_mm = float(np.linalg.norm(warp_tip_final - cpu_tip_final) * 1000.0)
 
-    # 3) GPU Scaling Benchmark with CUDA Graph capture (nworld = 64, 512, 1024)
+    # 3) GPU Scaling Benchmark with CUDA Graph capture (nworld = 64, 512, 1024, 2048, 4096)
     scaling: Dict[str, Any] = {}
-    for nworld in (64, 512, 1024):
+    for nworld in (64, 512, 1024, 2048, 4096):
         hb.update("running", f"gate_0a_scaling_{nworld}", note=f"Benchmarking {nworld} parallel TDCR worlds")
         mujoco.mj_resetData(mj_model, mj_data)
         try:
@@ -233,7 +234,7 @@ def _stream_download(url: str, dest: Path, chunk_mb: int = 8) -> int:
     if dest.exists() and dest.stat().st_size > 1000:
         return dest.stat().st_size
     tmp = dest.with_suffix(dest.suffix + ".part")
-    with requests.get(url, stream=True, timeout=60) as r:
+    with requests.get(url, headers=HTTP_HEADERS, stream=True, timeout=120) as r:
         r.raise_for_status()
         with tmp.open("wb") as f:
             for chunk in r.iter_content(chunk_size=chunk_mb * 1024 * 1024):
