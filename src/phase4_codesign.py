@@ -58,7 +58,7 @@ def _eval_morphology(
             tendons_per_segment=3,
             tendon_radii=[r_prox, r_mid, r_dist],
             segment_stiffness=[k1, k2, k3],
-            segment_damping=[max(0.02, k1 * 0.055), max(0.018, k2 * 0.055), max(0.015, k3 * 0.055)],
+            segment_damping=[max(0.025, k1 * 0.056), max(0.020, k2 * 0.056), max(0.016, k3 * 0.056)],
             contact_geom="capsule",
             cone="elliptic",
             solver="Newton",
@@ -72,7 +72,8 @@ def _eval_morphology(
             task, n_envs=256, spec=spec, cbf_cfg=cbf_cfg, device=device, seed=seed,
         )
         env.configure_regime(use_resdr=True, adversarial=False, seed=seed)
-        pol = train_ppo_gpu(env, apply_cbf=True, robust_cbf=True, use_lagrangian=False, n_iters=65, rollout_len=24, seed=seed)
+        pol = train_ppo_gpu(env, apply_cbf=True, robust_cbf=True, use_lagrangian=False, n_iters=55, rollout_len=24, seed=seed)
+        env.configure_regime(use_resdr=True, adversarial=False, seed=seed + 500)
         ev = evaluate_policy_rollout(env, pol, apply_cbf=True, robust_cbf=True)
         metrics_per_task[task] = ev
 
@@ -123,13 +124,13 @@ def _compute_3d_hypervolume_mc(points: np.ndarray, ref: np.ndarray, n_samples: i
     return round(float(np.mean(dom) * vol_box), 5)
 
 
-def run_phase4(drive_root: str | Path, n_trials: int = 28) -> Dict[str, Any]:
+def run_phase4(drive_root: str | Path, n_trials: int = 24) -> Dict[str, Any]:
     root = Path(drive_root)
     out_dir = root / "phase4"
     out_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase4_codesign_v030", phase="Phase_4_CoDesign")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase4_codesign_v051", phase="Phase_4_CoDesign")
     hb.update("started", "phase4_init", note=f"Launching {n_trials}-trial NSGA-II morphology-control co-design")
 
     cbf_cfg = TCCCBFConfig()
@@ -195,7 +196,7 @@ def run_phase4(drive_root: str | Path, n_trials: int = 28) -> Dict[str, Any]:
     hv_gain_pct = round(100.0 * (hv_co - hv_base) / max(hv_base, 1e-6), 2)
 
     report = {
-        "phase": "Phase_4_CoDesign_NSGA2_v0.3.0",
+        "phase": "Phase_4_CoDesign_NSGA2_v0.5.1",
         "elapsed_total_sec": round(time.perf_counter() - t0, 1),
         "n_trials": n_trials,
         "hypervolume_uniform_baselines": hv_base,
@@ -216,5 +217,5 @@ def run_phase4(drive_root: str | Path, n_trials: int = 28) -> Dict[str, Any]:
 
 
 if __name__ == "__main__":
-    default_root = os.environ.get("PAPER05_DRIVE_ROOT", "/content/drive/MyDrive/Paper05_GPU_TDCR")
+    default_root = os.environ.get("PAPER05_DRIVE_ROOT", "/content/Paper05_GPU_TDCR")
     run_phase4(default_root)
