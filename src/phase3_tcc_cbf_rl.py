@@ -877,7 +877,7 @@ def run_t3_3seed_gate() -> None:
     """Fast 3-minute unified 2-seed gate across T1, T2, T3, T4 verifying fresh-env isolation + mb=1024."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     cbf_cfg = TCCCBFConfig()
-    for task, iters in [("T1_ConfinedBracing", 75), ("T2_WholeBodyObjectPush", 90), ("T3_FragileWallSliding", 75)]:
+    for task, iters in [("T1_ConfinedBracing", 80), ("T2_WholeBodyObjectPush", 95), ("T3_FragileWallSliding", 80)]:
         t_methods = [("P0_Full_TCC_CBF_ResDR", True, True, False, True)]
         if task == "T3_FragileWallSliding":
             t_methods = [("B3_LagrangianPPO", False, False, True, False), ("P0_Full_TCC_CBF_ResDR", True, True, False, True)]
@@ -914,8 +914,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v064", phase="Phase_3_SafeRL_v064")
-    hb.update("started", "phase3_v064_init", note="Launching unified 10-seed ISO-Deadzone-SSM Exact KKT Passive Safe RL (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v065", phase="Phase_3_SafeRL_v065")
+    hb.update("started", "phase3_v065_init", note="Launching FINAL 10-seed ISO-Deadzone-SSM Exact KKT Passive Safe RL (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -961,7 +961,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
                     train_sec = 0.0
                 else:
                     ts0 = time.perf_counter()
-                    task_iters = 90 if task == "T2_WholeBodyObjectPush" else 75
+                    task_iters = 95 if task == "T2_WholeBodyObjectPush" else 80
                     pol = train_ppo_gpu(
                         env, apply_cbf=use_cbf, robust_cbf=rob_cbf, use_lagrangian=use_lag,
                         n_iters=task_iters, rollout_len=24, seed=sd,
@@ -1052,7 +1052,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.6.4",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.6.5",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,
@@ -1066,7 +1066,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     hb.update("completed", "phase3_done", metrics={"elapsed_sec": report["elapsed_total_sec"], "n_runs": len(all_rows)})
 
     print("=" * 72)
-    print(f"PHASE 3 v0.6.4 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
+    print(f"PHASE 3 v0.6.5 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
     print("=" * 72)
     return report
 

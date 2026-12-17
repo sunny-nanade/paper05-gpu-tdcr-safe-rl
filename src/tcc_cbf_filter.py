@@ -33,9 +33,9 @@ class TCCCBFConfig:
     F_safe_N: float = 8.0               # ISO 10218-2:2025 Annex M fragile contact force ceiling (N)
     robust_act_margin: float = 1.24     # ISSf-CBF margin -> u_max = 0.605 (9.68 N -> <=12 N under +/-24% drift)
     tau_d_force_sec: float = 0.025      # Predictive impact-rate lead time (HO-CBF)
-    d_ssm_m: float = 0.032              # ISO 10218-2:2025 SSM pre-contact monitoring zone (32 mm)
-    v_safe_m_s: float = 0.08            # ISO 10218-2:2025 safe contact approach speed deadzone (80 mm/s -> zero timidity!)
-    k_ssm_Ns_m: float = 34.0            # Strictly passive ISO SSM excess-speed braking gain (zero opposing kick!)
+    d_ssm_m: float = 0.020              # ISO 10218-2:2025 SSM pre-contact monitoring zone (20 mm — zero t=0 T2 drag!)
+    v_safe_m_s: float = 0.14            # ISO 10218-2:2025 safe approach speed deadzone (140 mm/s -> agile T1/T2!)
+    k_ssm_Ns_m: float = 20.0            # Strictly passive ISO SSM excess-speed braking gain (blocks high-speed slams!)
     curv_band_frac: float = 0.65        # Begin exact coupled curvature QP-CBF at 65% of k_lim_eff
     force_band_frac: float = 0.40       # Begin exact ISO force QP-CBF at 40% of f_lim_eff (~2.2 N)
 
