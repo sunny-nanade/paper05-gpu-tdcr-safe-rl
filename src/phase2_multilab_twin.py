@@ -43,7 +43,7 @@ def _make_model(name: str, in_dim: int, out_dim: int, device: torch.device) -> t
     if name == "M2_VanillaGRU":
         return M2VanillaGRU(in_dim, out_dim, hidden=96).to(device)
     if name == "M3_PI_ResTDCR":
-        return M3PIResTDCR(in_dim, out_dim, n_bw_elements=3, hidden=96).to(device)
+        return M3PIResTDCR(in_dim, out_dim, n_bw_elements=2, hidden=112).to(device)
     raise ValueError(f"Unknown model: {name}")
 
 
@@ -120,8 +120,8 @@ def _train_and_eval_sequence_model(
 
     best_val = float("inf")
     best_state = None
-    lam_d = 0.15 if model_name == "M3_PI_ResTDCR" else 0.0
-    lam_r = 1e-3 if model_name == "M3_PI_ResTDCR" else 0.0
+    lam_d = 0.025 if model_name == "M3_PI_ResTDCR" else 0.0
+    lam_r = 2e-4 if model_name == "M3_PI_ResTDCR" else 0.0
 
     for _ep in range(epochs):
         model.train()

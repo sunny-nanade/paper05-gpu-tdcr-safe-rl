@@ -248,23 +248,35 @@ class GPUWarpTDCREnv:
         seg_lens = torch.tensor(self.spec.segment_lengths, dtype=torch.float32, device=self.device).view(1, -1)
         seg_kappa = torch.linalg.norm(seg_bend_xy, dim=-1) / seg_lens  # (N, 3) curvature (1/m)
 
-        # Contact normal force proxy directly from GPU constraint forces (efc_force) + contact penetration
-        # In MuJoCo Warp, efc_force holds active constraint forces (contacts + limits)
-        if hasattr(self.w_data, "efc") and hasattr(self.w_data.efc, "force"):
-            efc_f = wp.to_torch(self.w_data.efc.force)
-            # Total contact force magnitude proxy (clamped physical scale)
-            contact_f = torch.sum(torch.clamp(efc_f, min=0.0), dim=-1)
-        elif hasattr(self.w_data, "efc_force"):
-            efc_f = wp.to_torch(self.w_data.efc_force)
-            contact_f = torch.sum(torch.clamp(efc_f, min=0.0), dim=-1)
-        else:
-            contact_f = torch.zeros(self.n_envs, dtype=torch.float32, device=self.device)
+        # Contact normal force proxy directly on GPU (safe against 1D vs 2D efc layouts)
+        contact_f = torch.zeros(self.n_envs, dtype=torch.float32, device=self.device)
+        try:
+            efc_f = None
+            if hasattr(self.w_data, "efc") and hasattr(self.w_data.efc, "force"):
+                efc_f = wp.to_torch(self.w_data.efc.force)
+            elif hasattr(self.w_data, "efc_force"):
+                efc_f = wp.to_torch(self.w_data.efc_force)
+            if efc_f is not None and efc_f.ndim == 2 and efc_f.shape[0] == self.n_envs:
+                contact_f = torch.sum(torch.clamp(efc_f, min=0.0), dim=-1)
+        except Exception:
+            pass
 
-        # Also add analytical soft wall contact indicator if wall/fragile_slide proximity penetrated
+        # Distributed whole-body boundary penetration force across ALL disks (physical contact compliance model)
+        all_xpos = wp.to_torch(self.w_data.xpos)  # (N, nbody, 3)
+        disk_xpos = all_xpos[:, 2 : 2 + self.spec.n_segments * self.spec.disks_per_segment, :]
         if self.spec.env_mode in ("fragile_slide", "wall"):
-            wall_x = 0.044
-            pen = torch.clamp(tip_pos[:, 0] - wall_x, min=0.0)
-            contact_f = torch.maximum(contact_f, pen * 450.0)
+            # Angled/vertical wall at x ~ 0.044 m
+            pen = torch.clamp(disk_xpos[:, :, 0] - 0.041, min=0.0)
+            contact_f = torch.maximum(contact_f, torch.sum(pen * 520.0, dim=-1))
+        elif self.spec.env_mode == "tunnel":
+            # Side walls at |x| = 0.087 m + bracing pillars
+            pen_w = torch.clamp(torch.abs(disk_xpos[:, :, 0]) - 0.082, min=0.0)
+            contact_f = torch.maximum(contact_f, torch.sum(pen_w * 480.0, dim=-1))
+        elif self.spec.env_mode == "coiling" and self.payload_body_id >= 0:
+            p_pos = all_xpos[:, self.payload_body_id, :].unsqueeze(1)
+            d_cyl = torch.linalg.norm(disk_xpos[:, :, :2] - p_pos[:, :, :2], dim=-1)
+            pen_c = torch.clamp(0.032 - d_cyl, min=0.0)
+            contact_f = torch.maximum(contact_f, torch.sum(pen_c * 450.0, dim=-1))
 
         # Push direction into obstacle (for TCC-CBF contact barrier)
         push_dir = torch.zeros((self.n_envs, 2), dtype=torch.float32, device=self.device)

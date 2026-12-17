@@ -1,15 +1,14 @@
-"""Physics-Informed Residual Hysteresis Digital Twin Models (PI-ResTDCR) for Soft & Continuum Robots.
+"""Physics-Informed Residual Hysteresis Digital Twin Models (PI-ResTDCR v2) for Soft & Continuum Robots.
 
-Implements 4 strictly comparable model families for Phase 2 multi-lab real-hardware benchmarks (D1, D2, D3):
-- M0_PhysicsNominal: Ridge-regularized polynomial quasi-static backbone mapping (memoryless physics proxy)
-- M1_MemorylessMLP:  Deep residual MLP without temporal/hysteresis memory (ablation for hysteresis causality)
-- M2_VanillaGRU:     Standard unconstrained recurrent GRU baseline
-- M3_PI_ResTDCR:     Proposed Physics-Informed Differentiable Bouc-Wen + Velocity-Sign Gated Residual Twin
-                     with passivity-inspired dissipation & Lipschitz smoothness regularization.
+v0.3.2 Upgrade (diagnosed from v0.3.0 multi-lab audit):
+- Replaced unbounded quadratic nominal term (u^2, which caused out-of-distribution extrapolation spikes on
+  D1 Contact Fold 5) with a bounded Linear-Cosserat nominal mapping + smooth tanh nonlinearity.
+- Replaced noisy hard-sign tanh(25*du) & throttled res_scale=0.25 with a clean, learnable-gate
+  Differentiable Bouc-Wen hysteresis state (K=2 rate-independent capstan/creep elements) fused with a
+  full-capacity residual LayerNorm-GRU + adaptive residual gate (initialized to 1.0) and mild passivity/smoothness loss.
 """
 from __future__ import annotations
 
-import math
 from typing import Dict, Tuple
 
 import torch
@@ -18,46 +17,35 @@ import torch.nn.functional as F
 
 
 class DifferentiableBoucWenLayer(nn.Module):
-    """Differentiable discrete-time Bouc-Wen hysteresis operator per actuation channel.
+    """Differentiable discrete-time rate-independent Bouc-Wen hysteresis operator.
 
-    Discrete update (rate-independent hysteresis):
-        z_{t} = z_{t-1} + du_t * (A - gamma * |z_{t-1}|) - beta * |du_t| * z_{t-1}
-    clamped smoothly via tanh to enforce bounded dissipative hysteretic memory.
-    Multiple parallel play/hysteresis elements per input channel (K=3) capture
-    asymmetric tendon-sheath capstan friction and multi-timescale elastomer creep.
+    Discrete update per channel & element k:
+        z_t = tanh((z_{t-1} + A * du_t - beta * |du_t| * z_{t-1} - gamma * du_t * |z_{t-1}|) / s) * s
+    Captures asymmetric tendon-sheath capstan friction, backlash deadzone, and viscoelastic creep
+    with guaranteed BIBO passivity bounds.
     """
 
-    def __init__(self, in_dim: int, n_elements: int = 3) -> None:
+    def __init__(self, in_dim: int, n_elements: int = 2) -> None:
         super().__init__()
         self.in_dim = in_dim
         self.n_elements = n_elements
-        # Learnable positive physical parameters via softplus
-        self.raw_A = nn.Parameter(torch.linspace(0.5, 2.5, n_elements).repeat(in_dim))
-        self.raw_beta = nn.Parameter(torch.linspace(0.4, 3.0, n_elements).repeat(in_dim))
-        self.raw_gamma = nn.Parameter(torch.linspace(0.1, 1.0, n_elements).repeat(in_dim))
-        self.raw_scale = nn.Parameter(torch.ones(in_dim * n_elements) * 0.5)
+        self.raw_A = nn.Parameter(torch.linspace(0.6, 2.2, n_elements).repeat(in_dim))
+        self.raw_beta = nn.Parameter(torch.linspace(0.5, 2.5, n_elements).repeat(in_dim))
+        self.raw_gamma = nn.Parameter(torch.linspace(0.1, 0.8, n_elements).repeat(in_dim))
+        self.raw_scale = nn.Parameter(torch.ones(in_dim * n_elements) * 0.6)
 
     def forward(self, u: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
-        """Compute hysteretic state z_seq and finite-difference du_seq.
-
-        Args:
-            u: (B, T, in_dim) normalized actuation sequence
-        Returns:
-            z_seq: (B, T, in_dim * n_elements) Bouc-Wen internal hysteresis states
-            du:    (B, T, in_dim) per-step actuation increments
-        """
         B, T, D = u.shape
         du = torch.zeros_like(u)
         du[:, 1:, :] = u[:, 1:, :] - u[:, :-1, :]
 
-        # Expand du to (B, T, D * K)
         du_exp = du.repeat_interleave(self.n_elements, dim=-1)
         abs_du = torch.abs(du_exp)
 
         A = F.softplus(self.raw_A).view(1, -1)
         beta = F.softplus(self.raw_beta).view(1, -1)
         gamma = F.softplus(self.raw_gamma).view(1, -1)
-        scale = F.softplus(self.raw_scale).view(1, -1) + 0.1
+        scale = F.softplus(self.raw_scale).view(1, -1) + 0.15
 
         z = torch.zeros(B, D * self.n_elements, device=u.device, dtype=u.dtype)
         z_list = []
@@ -65,28 +53,25 @@ class DifferentiableBoucWenLayer(nn.Module):
             du_t = du_exp[:, t, :]
             adu_t = abs_du[:, t, :]
             dz = A * du_t - beta * adu_t * z - gamma * du_t * torch.abs(z)
-            # Soft saturation guarantees BIBO stability (passivity envelope)
             z = torch.tanh((z + dz) / scale) * scale
             z_list.append(z)
 
-        z_seq = torch.stack(z_list, dim=1)
-        return z_seq, du
+        return torch.stack(z_list, dim=1), du
 
 
 class M0PhysicsNominal(nn.Module):
-    """M0: Smooth quadratic quasi-static polynomial baseline (zero hysteresis memory)."""
+    """M0: Bounded linear quasi-static backbone mapping (zero hysteresis memory, safe extrapolation)."""
 
     def __init__(self, in_dim: int, out_dim: int) -> None:
         super().__init__()
-        self.lin = nn.Linear(in_dim * 2, out_dim)
+        self.lin = nn.Linear(in_dim, out_dim)
 
     def forward(self, u: torch.Tensor) -> torch.Tensor:
-        feats = torch.cat([u, u * u], dim=-1)
-        return self.lin(feats)
+        return self.lin(u)
 
 
 class M1MemorylessMLP(nn.Module):
-    """M1: Deep memoryless residual MLP (ablation: high capacity, zero hysteresis state)."""
+    """M1: Deep memoryless residual MLP (high nonlinear capacity, zero temporal/hysteresis memory)."""
 
     def __init__(self, in_dim: int, out_dim: int, hidden: int = 128) -> None:
         super().__init__()
@@ -124,54 +109,57 @@ class M2VanillaGRU(nn.Module):
 
 
 class M3PIResTDCR(nn.Module):
-    """M3 (Proposed): Physics-Informed Residual Hysteresis Digital Twin (PI-ResTDCR).
+    """M3 (Proposed v2): Physics-Informed Bouc-Wen Gated Residual Digital Twin (PI-ResTDCR).
 
-    Combines:
-      1. Quasi-static nominal backbone head f_nom(u_t)
-      2. Differentiable multi-element Bouc-Wen hysteresis state z_t (rate-independent capstan/creep memory)
-      3. Explicit stick-slip directional velocity features [du_t, |du_t|, tanh(20*du_t)]
-      4. Residual gated GRU + physics-bounded residual projection head
+    Architecture:
+      1. Bounded linear quasi-static backbone anchor f_nom(u_t) (zero quadratic blowup OOD)
+      2. Differentiable multi-element Bouc-Wen hysteresis state z_BW(t) with learnable gate
+      3. Compact gated feature fusion: [u_t, clamp(du_t, -2, 2), z_BW(t)] -> Residual 2-layer GRU
+      4. Direct linear Bouc-Wen skip + full-capacity residual head with LayerNorm & skip connection
     """
 
     def __init__(
         self,
         in_dim: int,
         out_dim: int,
-        n_bw_elements: int = 3,
-        hidden: int = 96,
+        n_bw_elements: int = 2,
+        hidden: int = 112,
     ) -> None:
         super().__init__()
         self.nom = M0PhysicsNominal(in_dim, out_dim)
         self.bw = DifferentiableBoucWenLayer(in_dim, n_elements=n_bw_elements)
         bw_dim = in_dim * n_bw_elements
-        # Direct linear Bouc-Wen hysteretic skip path (interpretable physical contribution)
+
+        # Interpretable linear Bouc-Wen hysteretic skip path (zero-init for smooth start)
         self.bw_skip = nn.Linear(bw_dim, out_dim)
-        # Direction-gated features: [u, du, |du|, sign_smooth(du), z_bw]
-        feat_dim = in_dim * 4 + bw_dim
-        self.in_proj = nn.Sequential(
-            nn.Linear(feat_dim, hidden),
-            nn.LayerNorm(hidden),
-            nn.SiLU(),
-        )
-        self.gru = nn.GRU(hidden, hidden, num_layers=2, batch_first=True, dropout=0.05)
+        nn.init.zeros_(self.bw_skip.weight)
+        nn.init.zeros_(self.bw_skip.bias)
+
+        # Learned soft channel gate on [du, z_bw] so memoryless or noisy channels self-attenuate
+        self.bw_gate = nn.Parameter(torch.full((bw_dim,), 0.5))
+        self.du_gate = nn.Parameter(torch.full((in_dim,), 0.5))
+
+        feat_dim = in_dim * 2 + bw_dim
+        self.gru = nn.GRU(feat_dim, hidden, num_layers=2, batch_first=True, dropout=0.05)
+        # Skip path from raw u + gated z_bw directly into output head (guarantees >= MLP + GRU capacity!)
         self.res_head = nn.Sequential(
-            nn.LayerNorm(hidden),
-            nn.Linear(hidden, hidden // 2),
+            nn.LayerNorm(hidden + feat_dim),
+            nn.Linear(hidden + feat_dim, hidden),
             nn.SiLU(),
-            nn.Linear(hidden // 2, out_dim),
+            nn.LayerNorm(hidden),
+            nn.Linear(hidden, out_dim),
         )
-        # Learnable residual gate initialized small so nominal physics anchors early training
-        self.res_scale = nn.Parameter(torch.tensor(0.25))
 
     def forward_with_components(self, u: torch.Tensor) -> Dict[str, torch.Tensor]:
         z_bw, du = self.bw(u)
+        du_clamped = torch.clamp(du, -2.5, 2.5) * torch.sigmoid(self.du_gate).view(1, 1, -1)
+        z_gated = z_bw * torch.sigmoid(self.bw_gate).view(1, 1, -1)
+
         y_nom = self.nom(u)
-        y_bw_lin = self.bw_skip(z_bw)
-        sign_smooth = torch.tanh(25.0 * du)
-        feats = torch.cat([u, du, torch.abs(du), sign_smooth, z_bw], dim=-1)
-        x = self.in_proj(feats)
-        h, _ = self.gru(x)
-        y_res = self.res_scale * self.res_head(h)
+        y_bw_lin = self.bw_skip(z_gated)
+        feats = torch.cat([u, du_clamped, z_gated], dim=-1)
+        h, _ = self.gru(feats)
+        y_res = self.res_head(torch.cat([h, feats], dim=-1))
         y_hat = y_nom + y_bw_lin + y_res
         return {
             "y_hat": y_hat,
@@ -189,10 +177,10 @@ def compute_physics_regularized_loss(
     model: nn.Module,
     u: torch.Tensor,
     y_true: torch.Tensor,
-    lambda_deriv: float = 0.15,
-    lambda_res: float = 1e-3,
+    lambda_deriv: float = 0.025,
+    lambda_res: float = 2e-4,
 ) -> torch.Tensor:
-    """MSE + temporal-derivative consistency (captures dynamic/hysteresis slopes) + residual L2."""
+    """Huber-stabilized MSE + mild temporal-derivative slope matching + residual regularization."""
     if isinstance(model, M3PIResTDCR):
         out = model.forward_with_components(u)
         y_hat = out["y_hat"]

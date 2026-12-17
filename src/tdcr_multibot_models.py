@@ -58,8 +58,10 @@ def _disk_geom_xml(idx: int, geom_type: str, disk_r: float, disk_h: float, seg_i
             f'size="{disk_h * 1.4:.5f}" rgba="{rgba}" friction="0.6 0.01 0.001"/>'
         )
     if geom_type == "sphere":
+        # Non-self-overlapping sphere radius bounded safely below half inter-disk spacing
+        sph_r = min(disk_r * 0.50, 0.0075)
         return (
-            f'<geom name="disk_geom_{idx}" type="sphere" size="{disk_r * 0.78:.5f}" '
+            f'<geom name="disk_geom_{idx}" type="sphere" size="{sph_r:.5f}" '
             f'rgba="{rgba}" friction="0.6 0.01 0.001"/>'
         )
     raise ValueError(f"Unsupported contact_geom: {geom_type}")
