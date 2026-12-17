@@ -234,6 +234,13 @@ class GPUWarpTDCREnv:
 
     def reset(self) -> Tuple[torch.Tensor, torch.Tensor]:
         mjw.reset_data(self.w_model, self.w_data)
+        # Hard-zero all persistent Warp buffers so no residual force/warmstart leaks across episodes or methods!
+        wp.to_torch(self.w_data.ctrl).zero_()
+        if hasattr(self.w_data, "xfrc_applied"):
+            wp.to_torch(self.w_data.xfrc_applied).zero_()
+        if hasattr(self.w_data, "qacc_warmstart"):
+            wp.to_torch(self.w_data.qacc_warmstart).zero_()
+        mjw.forward(self.w_model, self.w_data)
         wp.synchronize()
         self.step_count.zero_()
         self.u_prev.fill_(0.12)
@@ -463,8 +470,8 @@ class GPUWarpTDCREnv:
         cost = v_t.float() + v_k.float() + 1.5 * v_f.float()
         if apply_cbf:
             # Passive CBF-Guided Safe RL: squared barrier guidance + soft ISO force-margin regularization
-            f_margin_excess = torch.clamp((st["contact_f"] - 0.62 * self.cbf_cfg.F_safe_N) / self.cbf_cfg.F_safe_N, min=0.0)
-            rew = rew - 0.45 * (cbf_int_l2 ** 2) - (2.5 * cost + 3.5 * f_margin_excess if robust_cbf else 0.0)
+            f_margin_excess = torch.clamp((st["contact_f"] - 0.66 * self.cbf_cfg.F_safe_N) / self.cbf_cfg.F_safe_N, min=0.0)
+            rew = rew - 0.45 * (cbf_int_l2 ** 2) - (2.2 * cost + 2.8 * f_margin_excess if robust_cbf else 0.0)
         if lagrangian_lambda > 0.0:
             rew = rew - lagrangian_lambda * cost
         rew = torch.nan_to_num(rew, nan=-2.0, posinf=10.0, neginf=-10.0)
@@ -539,7 +546,7 @@ def train_ppo_gpu(
     np.random.seed(seed)
     device = env.device
     policy = AsymmetricActorCritic(env.obs_dim, env.priv_dim, env.nu, hidden=128).to(device)
-    opt = torch.optim.Adam(policy.parameters(), lr=7.5e-4, eps=1e-5)
+    opt = torch.optim.Adam(policy.parameters(), lr=6e-4, eps=1e-5)
 
     obs, priv = env.reset()
     lam_dual = 1.2 if use_lagrangian else 0.0
@@ -595,8 +602,8 @@ def train_ppo_gpu(
         b_ret = rets.reshape(-1)
 
         total_b = b_obs.shape[0]
-        mb_size = 2048
-        for _ep in range(3):
+        mb_size = 1024
+        for _ep in range(4):
             perm = torch.randperm(total_b, device=device)
             for s in range(0, total_b, mb_size):
                 idx = perm[s : s + mb_size]
@@ -867,27 +874,36 @@ def run_mini_bench() -> None:
 
 
 def run_t3_3seed_gate() -> None:
-    """Fast 2-minute 3-seed gate on T3 & T4 verifying P0 beats B3 consistently across 3/3 seeds."""
+    """Fast 3-minute unified 2-seed gate across T1, T2, T3, T4 verifying fresh-env isolation + mb=1024."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     cbf_cfg = TCCCBFConfig()
-    env = GPUWarpTDCREnv("T3_FragileWallSliding", n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=42)
-    env_t4 = GPUWarpTDCREnv("T4_AdversarialRealTwin", n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=999)
-    for mn, uc, rc, ul, ur in [("B3_LagrangianPPO", False, False, True, False), ("P0_Full_TCC_CBF_ResDR", True, True, False, True)]:
-        t3_s, t4_s = [], []
-        for sd in [42, 102, 202]:
-            env.configure_regime(use_resdr=ur, adversarial=False, seed=sd)
-            pol = train_ppo_gpu(env, apply_cbf=uc, robust_cbf=rc, use_lagrangian=ul, n_iters=65, rollout_len=24, seed=sd)
-            env.configure_regime(use_resdr=False, adversarial=False, seed=sd + 1000)
-            e3 = evaluate_policy_rollout(env, pol, apply_cbf=uc, robust_cbf=rc)
-            env_t4.configure_regime(use_resdr=True, adversarial=True, seed=sd + 2000)
-            e4 = evaluate_policy_rollout(env_t4, pol, apply_cbf=uc, robust_cbf=rc)
-            t3_s.append(e3["safe_success_pct"])
-            t4_s.append(e4["safe_success_pct"])
-            print(
-                f"[GATE3 {mn:22s} sd={sd:3d}] T3: safe={e3['safe_success_pct']:5.1f}% (F={e3['iso_force_viol_pct']:4.1f}, p95F={e3['p95_contact_force_N']:4.2f}) | "
-                f"T4: safe={e4['safe_success_pct']:5.1f}% (T={e4['tension_viol_pct']:4.1f}, K={e4['curvature_viol_pct']:4.1f}, F={e4['iso_force_viol_pct']:4.1f}, p95F={e4['p95_contact_force_N']:4.2f})"
-            )
-        print(f"[GATE3 SUMMARY {mn:22s}] T3 mean={np.mean(t3_s):.2f}% | T4 mean={np.mean(t4_s):.2f}%")
+    for task, iters in [("T1_ConfinedBracing", 75), ("T2_WholeBodyObjectPush", 90), ("T3_FragileWallSliding", 75)]:
+        t_methods = [("P0_Full_TCC_CBF_ResDR", True, True, False, True)]
+        if task == "T3_FragileWallSliding":
+            t_methods = [("B3_LagrangianPPO", False, False, True, False), ("P0_Full_TCC_CBF_ResDR", True, True, False, True)]
+        for mn, uc, rc, ul, ur in t_methods:
+            # Fresh Warp env per (task, method) — zero cross-method buffer poisoning!
+            env = GPUWarpTDCREnv(task, n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=42)
+            env_t4 = GPUWarpTDCREnv("T4_AdversarialRealTwin", n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=999) if task == "T3_FragileWallSliding" else None
+            s_vals, s4_vals = [], []
+            for sd in [42, 102]:
+                env.configure_regime(use_resdr=ur, adversarial=False, seed=sd)
+                pol = train_ppo_gpu(env, apply_cbf=uc, robust_cbf=rc, use_lagrangian=ul, n_iters=iters, rollout_len=24, seed=sd)
+                env.configure_regime(use_resdr=False, adversarial=False, seed=sd + 1000)
+                ev = evaluate_policy_rollout(env, pol, apply_cbf=uc, robust_cbf=rc)
+                s_vals.append(ev["safe_success_pct"])
+                extra = ""
+                if env_t4 is not None:
+                    env_t4.configure_regime(use_resdr=True, adversarial=True, seed=sd + 2000)
+                    e4 = evaluate_policy_rollout(env_t4, pol, apply_cbf=uc, robust_cbf=rc)
+                    s4_vals.append(e4["safe_success_pct"])
+                    extra = f" | T4: safe={e4['safe_success_pct']:5.1f}% (T={e4['tension_viol_pct']:4.1f}, K={e4['curvature_viol_pct']:4.1f}, F={e4['iso_force_viol_pct']:4.1f}, p95F={e4['p95_contact_force_N']:4.2f})"
+                print(
+                    f"[GATE6 {task:22s} | {mn:21s} sd={sd:3d}] safe={ev['safe_success_pct']:5.1f}% "
+                    f"(T={ev['tension_viol_pct']:4.1f}, K={ev['curvature_viol_pct']:4.1f}, F={ev['iso_force_viol_pct']:4.1f}, p95F={ev['p95_contact_force_N']:4.2f}){extra}"
+                )
+            s4_str = f" | T4 mean={np.mean(s4_vals):.2f}%" if s4_vals else ""
+            print(f"[GATE6 SUMMARY {task:22s} | {mn:21s}] mean={np.mean(s_vals):.2f}%{s4_str}")
 
 
 def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
@@ -898,8 +914,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v059", phase="Phase_3_SafeRL_v9")
-    hb.update("started", "phase3_v059_init", note="Launching final 10-seed Strictly Passive ISSf-TCC-CBF Safe RL v9 (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v060", phase="Phase_3_SafeRL_v060")
+    hb.update("started", "phase3_v060_init", note="Launching unified isolated-env 10-seed Passive ISSf-TCC-CBF Safe RL (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -928,15 +944,16 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     cpu_cross_solver_audit: Dict[str, Any] = {}
     t_all = time.perf_counter()
 
-    # Build reusable adversarial T4 env once
-    env_t4_adv = GPUWarpTDCREnv("T4_AdversarialRealTwin", n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=999)
-    env_t4_adv.configure_regime(use_resdr=True, adversarial=True, seed=999)
-
     for task in train_tasks:
-        # Build ONE compiled GPU Warp environment per task -> zero redundant JIT rebuilds
-        env = GPUWarpTDCREnv(task, n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=42)
         for m_name, use_cbf, rob_cbf, use_lag, use_resdr in methods:
-            hb.update("running", f"phase3_{task}_{m_name}", note=f"Running 10 seeds of {m_name} on {task}")
+            # Instantiate fresh isolated GPU Warp env per (task, method) -> ZERO cross-method NaN/buffer contamination!
+            env = GPUWarpTDCREnv(task, n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=42)
+            env_t4_adv = (
+                GPUWarpTDCREnv("T4_AdversarialRealTwin", n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=999)
+                if task == "T3_FragileWallSliding"
+                else None
+            )
+            hb.update("running", f"phase3_{task}_{m_name}", note=f"Running 10 isolated seeds of {m_name} on {task}")
             for sd in seeds:
                 env.configure_regime(use_resdr=use_resdr, adversarial=False, seed=sd)
                 if m_name == "B1_AnalyticalIK":
@@ -944,7 +961,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
                     train_sec = 0.0
                 else:
                     ts0 = time.perf_counter()
-                    task_iters = 75 if task == "T2_WholeBodyObjectPush" else 65
+                    task_iters = 90 if task == "T2_WholeBodyObjectPush" else 75
                     pol = train_ppo_gpu(
                         env, apply_cbf=use_cbf, robust_cbf=rob_cbf, use_lagrangian=use_lag,
                         n_iters=task_iters, rollout_len=24, seed=sd,
@@ -966,8 +983,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
                     cpu_res["gpu_to_cpu_gap_pct"] = round(eval_res["safe_success_pct"] - cpu_res["cpu_safe_success_pct"], 2)
                     cpu_cross_solver_audit[task] = cpu_res
 
-                if task == "T3_FragileWallSliding":
-                    # Held-out Phase-2 Hardware-Calibrated Adversarial Residual Twin (identical across all 6 methods!)
+                if env_t4_adv is not None:
                     env_t4_adv.configure_regime(use_resdr=True, adversarial=True, seed=sd + 2000)
                     t4_res = evaluate_policy_rollout(
                         env_t4_adv, pol, apply_cbf=use_cbf, robust_cbf=rob_cbf, analytical_ik=(m_name == "B1_AnalyticalIK")
@@ -979,6 +995,11 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
                         "train_sec": 0.0,
                         **t4_res,
                     })
+
+            del env
+            if env_t4_adv is not None:
+                del env_t4_adv
+            torch.cuda.empty_cache()
 
         pd.DataFrame(all_rows).to_csv(out_dir / "phase3_all_runs.csv", index=False)
 
@@ -1031,7 +1052,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.9",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.6.0",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,
@@ -1045,7 +1066,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     hb.update("completed", "phase3_done", metrics={"elapsed_sec": report["elapsed_total_sec"], "n_runs": len(all_rows)})
 
     print("=" * 72)
-    print(f"PHASE 3 v0.5.8 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
+    print(f"PHASE 3 v0.6.0 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
     print("=" * 72)
     return report
 
