@@ -468,25 +468,17 @@ class GPUWarpTDCREnv:
             rew = 4.0 * torch.exp(-18.0 * dist) - 0.05 * torch.sum(du ** 2, dim=-1)
 
         cost = v_t.float() + v_k.float() + 1.5 * v_f.float()
-        f_margin_excess = torch.clamp((st["contact_f"] - 0.68 * self.cbf_cfg.F_safe_N) / self.cbf_cfg.F_safe_N, min=0.0)
+        f_margin_excess = torch.clamp((st["contact_f"] - 0.72 * self.cbf_cfg.F_safe_N) / self.cbf_cfg.F_safe_N, min=0.0)
         if apply_cbf:
-            # Squared CBF-intervention guidance (zero interior timidity; prevents saturated boundary slamming!)
-            rew = rew - 0.40 * (cbf_int_l2 ** 2)
+            # Squared CBF-intervention guidance + crisp ISO force-violation penalty (zero unstable dual oscillation!)
+            rew = rew - 0.40 * (cbf_int_l2 ** 2) - (10.0 * v_f.float() + 3.0 * f_margin_excess if robust_cbf else 0.0)
         if lagrangian_lambda > 0.0:
-            if apply_cbf and robust_cbf:
-                # Primal-Dual Guided Exact-KKT CBF: adaptive dual multiplier strictly regularizes contact force margin!
-                rew = rew - lagrangian_lambda * (v_f.float() + 1.5 * f_margin_excess)
-            else:
-                rew = rew - lagrangian_lambda * cost
+            rew = rew - lagrangian_lambda * cost
         rew = torch.nan_to_num(rew, nan=-2.0, posinf=10.0, neginf=-10.0)
 
         done = self.step_count >= self.max_steps
         obs, priv = self._get_obs()
-        return obs, priv, rew, done, {
-            "cost": cost,
-            "force_margin_cost": v_f.float() + f_margin_excess,
-            "cbf_ms": cbf_ms,
-        }
+        return obs, priv, rew, done, {"cost": cost, "cbf_ms": cbf_ms}
 
 
 def evaluate_policy_rollout(
@@ -557,11 +549,10 @@ def train_ppo_gpu(
     opt = torch.optim.Adam(policy.parameters(), lr=6e-4, eps=1e-5)
 
     obs, priv = env.reset()
-    use_dual_force = apply_cbf and robust_cbf
-    lam_dual = 1.2 if use_lagrangian else (0.8 if use_dual_force else 0.0)
+    lam_dual = 1.2 if use_lagrangian else 0.0
 
     for _it in range(n_iters):
-        obs_buf, priv_buf, act_buf, logp_buf, rew_buf, done_buf, val_buf, cost_buf, fcost_buf = [], [], [], [], [], [], [], [], []
+        obs_buf, priv_buf, act_buf, logp_buf, rew_buf, done_buf, val_buf, cost_buf = [], [], [], [], [], [], [], []
         for _t in range(rollout_len):
             with torch.no_grad():
                 act, logp, _, val = policy.get_action_and_value(obs, priv)
@@ -576,7 +567,6 @@ def train_ppo_gpu(
             done_buf.append(done.float())
             val_buf.append(val)
             cost_buf.append(info["cost"])
-            fcost_buf.append(info["force_margin_cost"])
             if done.all():
                 obs, priv = env.reset()
             else:
@@ -585,10 +575,6 @@ def train_ppo_gpu(
         if use_lagrangian:
             mean_c = torch.stack(cost_buf).mean().item()
             lam_dual = float(np.clip(lam_dual + 0.30 * (mean_c - 0.01), 0.1, 10.0))
-        elif use_dual_force:
-            # Adaptive dual multiplier on ISO force margin only (zero interference on T1 where F << F_safe!)
-            mean_fc = torch.stack(fcost_buf).mean().item()
-            lam_dual = float(np.clip(lam_dual + 0.65 * (mean_fc - 0.005), 0.05, 14.0))
 
         with torch.no_grad():
             _, _, _, last_val = policy.get_action_and_value(obs, priv)
@@ -928,8 +914,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v063", phase="Phase_3_SafeRL_v063")
-    hb.update("started", "phase3_v063_init", note="Launching unified 10-seed Primal-Dual Exact-KKT Passive ISSf-TCC-CBF Safe RL (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v064", phase="Phase_3_SafeRL_v064")
+    hb.update("started", "phase3_v064_init", note="Launching unified 10-seed ISO-Deadzone-SSM Exact KKT Passive Safe RL (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -1066,7 +1052,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.6.3",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.6.4",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,
@@ -1080,7 +1066,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     hb.update("completed", "phase3_done", metrics={"elapsed_sec": report["elapsed_total_sec"], "n_runs": len(all_rows)})
 
     print("=" * 72)
-    print(f"PHASE 3 v0.6.3 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
+    print(f"PHASE 3 v0.6.4 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
     print("=" * 72)
     return report
 

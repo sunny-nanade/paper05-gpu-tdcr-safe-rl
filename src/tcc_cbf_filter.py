@@ -32,11 +32,12 @@ class TCCCBFConfig:
     kappa_max_inv_m: float = 6.0        # Calibrated from D1 FBG optical strain data (p95=5.17, max=5.34 1/m)
     F_safe_N: float = 8.0               # ISO 10218-2:2025 Annex M fragile contact force ceiling (N)
     robust_act_margin: float = 1.24     # ISSf-CBF margin -> u_max = 0.605 (9.68 N -> <=12 N under +/-24% drift)
-    tau_d_force_sec: float = 0.020      # Smooth predictive impact lead time (HO-CBF)
-    d_ssm_m: float = 0.014              # Separation cushion (unused when k_ssm = 0)
-    k_ssm_Ns_m: float = 0.0             # Strictly passive PFL (zero pre-contact timidity on T1/T2!)
+    tau_d_force_sec: float = 0.025      # Predictive impact-rate lead time (HO-CBF)
+    d_ssm_m: float = 0.032              # ISO 10218-2:2025 SSM pre-contact monitoring zone (32 mm)
+    v_safe_m_s: float = 0.08            # ISO 10218-2:2025 safe contact approach speed deadzone (80 mm/s -> zero timidity!)
+    k_ssm_Ns_m: float = 34.0            # Strictly passive ISO SSM excess-speed braking gain (zero opposing kick!)
     curv_band_frac: float = 0.65        # Begin exact coupled curvature QP-CBF at 65% of k_lim_eff
-    force_band_frac: float = 0.42       # Begin exact ISO force QP-CBF at 42% of f_lim_eff (~2.4 N)
+    force_band_frac: float = 0.40       # Begin exact ISO force QP-CBF at 40% of f_lim_eff (~2.2 N)
 
 
 def _exact_active_set_halfspace_project(
@@ -147,11 +148,13 @@ class VectorizedTCCCBFFilter:
         if contact_force_dot_N_s is not None:
             f_eff = f_eff + cfg.tau_d_force_sec * torch.clamp(contact_force_dot_N_s, min=0.0)
         if self.robust_mode and (sep_dist_m is not None) and (approach_vel_m_s is not None) and cfg.k_ssm_Ns_m > 0.0:
-            # Purely passive SSM pre-contact throttle easing: vanishes to 0 when sliding gently (v_app -> 0)!
+            # ISO 10218-2:2025 Clause 5.10.2 Deadzone SSM: ONLY throttles excess approach speed above v_safe!
+            # Gentle contact & sliding (v_app <= v_safe = 80 mm/s) experiences ZERO timidity!
             ssm_prox = torch.clamp(1.0 - sep_dist_m / max(cfg.d_ssm_m, 1e-4), 0.0, 1.0)
-            f_eff = f_eff + cfg.k_ssm_Ns_m * ssm_prox * torch.clamp(approach_vel_m_s, min=0.0)
+            v_excess = torch.clamp(approach_vel_m_s - cfg.v_safe_m_s, min=0.0)
+            f_eff = f_eff + cfg.k_ssm_Ns_m * ssm_prox * v_excess
 
-        f_lim_eff = cfg.F_safe_N * (0.72 if self.robust_mode else 0.97)
+        f_lim_eff = cfg.F_safe_N * (0.68 if self.robust_mode else 0.97)
         f_onset = cfg.force_band_frac * f_lim_eff
         f_ratio = ((f_eff - f_onset) / max(f_lim_eff - f_onset, 1e-4)).clamp(0.0, 1.0)  # (N,)
         force_active = f_ratio > 0.0
