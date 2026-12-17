@@ -188,15 +188,15 @@ def build_parametric_tdcr_mjcf(spec: TDCRSpec) -> str:
             f'size="0.008 0.12 {total_len*0.55:.4f}" rgba="0.55 0.55 0.65 0.35" friction="0.4 0.01 0.001"/>'
         )
     elif spec.env_mode == "coiling":
-        # Free-floating cylindrical payload on pedestal for whole-body coiling & lifting
+        # Whole-body contact-rich manipulation: sliding puck on horizontal workspace table (OpenCR-style)
         env_xml = (
-            f'    <geom name="pedestal" type="box" pos="0.065 0 {total_len*0.36:.4f}" '
-            f'size="0.032 0.032 {total_len*0.36:.4f}" rgba="0.45 0.45 0.50 0.6"/>\n'
-            f'    <body name="payload_obj" pos="0.065 0 {total_len*0.72 + 0.036:.4f}">\n'
+            f'    <geom name="work_table" type="box" pos="0.065 0 {total_len*0.80 - 0.025:.4f}" '
+            f'size="0.11 0.11 0.006" rgba="0.45 0.48 0.55 0.45" friction="0.25 0.005 0.001"/>\n'
+            f'    <body name="payload_obj" pos="0.045 0 {total_len*0.80:.4f}">\n'
             f'      <freejoint name="payload_free"/>\n'
-            f'      <inertial pos="0 0 0" mass="0.045" diaginertia="2e-5 2e-5 1e-5"/>\n'
-            f'      <geom name="payload_geom" type="cylinder" size="0.020 0.035" '
-            f'rgba="0.95 0.75 0.15 1" friction="0.85 0.02 0.002"/>\n'
+            f'      <inertial pos="0 0 0" mass="0.025" diaginertia="1e-5 1e-5 1e-5"/>\n'
+            f'      <geom name="payload_geom" type="cylinder" size="0.018 0.018" '
+            f'rgba="0.95 0.75 0.15 1" friction="0.30 0.005 0.001"/>\n'
             f'    </body>'
         )
     elif spec.env_mode == "fragile_slide":

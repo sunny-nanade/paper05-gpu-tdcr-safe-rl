@@ -69,11 +69,11 @@ def _eval_morphology(
             env_mode=env_mode,
         )
         env = GPUWarpTDCREnv(
-            task, n_envs=256, spec=spec, use_resdr=True, adversarial_real_twin=False,
-            cbf_cfg=cbf_cfg, device=device, seed=seed,
+            task, n_envs=256, spec=spec, cbf_cfg=cbf_cfg, device=device, seed=seed,
         )
-        pol = train_ppo_gpu(env, apply_cbf=True, use_lagrangian=False, n_iters=50, rollout_len=24, seed=seed)
-        ev = evaluate_policy_rollout(env, pol, apply_cbf=True)
+        env.configure_regime(use_resdr=True, adversarial=False, seed=seed)
+        pol = train_ppo_gpu(env, apply_cbf=True, robust_cbf=True, use_lagrangian=False, n_iters=65, rollout_len=24, seed=seed)
+        ev = evaluate_policy_rollout(env, pol, apply_cbf=True, robust_cbf=True)
         metrics_per_task[task] = ev
 
     safe_succ = 0.5 * (
