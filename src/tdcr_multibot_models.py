@@ -189,24 +189,24 @@ def build_parametric_tdcr_mjcf(spec: TDCRSpec) -> str:
         )
     elif spec.env_mode == "coiling":
         # Whole-body contact-rich manipulation: sliding puck on horizontal workspace table (zero initial arm overlap!)
-        # Table spans x in [0.088, 0.248], top at z=0.201; tall puck spans z in [0.201, 0.265] at x=0.104 (left edge 0.082)
+        # Table spans x in [0.070, 0.230], top at z=0.201; tall puck spans z in [0.201, 0.265] at x=0.086 (left edge 0.064)
         env_xml = (
-            f'    <geom name="work_table" type="box" pos="0.168 0 0.195" '
-            f'size="0.080 0.120 0.006" rgba="0.45 0.48 0.55 0.45" friction="0.18 0.005 0.001"/>\n'
-            f'    <body name="payload_obj" pos="0.104 0 0.233">\n'
+            f'    <geom name="work_table" type="box" pos="0.150 0 0.195" '
+            f'size="0.080 0.120 0.006" rgba="0.45 0.48 0.55 0.45" friction="0.16 0.005 0.001"/>\n'
+            f'    <body name="payload_obj" pos="0.086 0 0.233">\n'
             f'      <freejoint name="payload_free"/>\n'
-            f'      <inertial pos="0 0 0" mass="0.022" diaginertia="1e-5 1e-5 1e-5"/>\n'
+            f'      <inertial pos="0 0 0" mass="0.020" diaginertia="1e-5 1e-5 1e-5"/>\n'
             f'      <geom name="payload_geom" type="cylinder" size="0.022 0.032" '
-            f'rgba="0.95 0.75 0.15 1" friction="0.20 0.005 0.001"/>\n'
+            f'rgba="0.95 0.75 0.15 1" friction="0.18 0.005 0.001"/>\n'
             f'    </body>'
         )
     elif spec.env_mode == "fragile_slide":
         # Vertical compliant fragile inspection boundary (ISO 10218-2:2025 Annex M force-limited sliding)
-        # Inner surface at x=0.064; compliant solref lets disks smoothly register 2-15 N normal force
+        # Inner surface at x=0.064; compliant solref lets disks smoothly register 2-14 N normal force
         env_xml = (
             f'    <geom name="fragile_wall" type="box" pos="0.072 0 {total_len*0.58:.4f}" '
-            f'size="0.008 0.11 {total_len*0.48:.4f}" solref="0.020 1.0" '
-            f'rgba="0.20 0.78 0.45 0.45" friction="0.30 0.01 0.001"/>'
+            f'size="0.008 0.11 {total_len*0.48:.4f}" solref="0.025 1.0" '
+            f'rgba="0.20 0.78 0.45 0.45" friction="0.28 0.01 0.001"/>'
         )
 
     xml = f"""<mujoco model="tdcr_{n_seg}seg_{spec.contact_geom}_{spec.env_mode}">

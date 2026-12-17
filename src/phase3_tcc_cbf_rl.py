@@ -120,7 +120,7 @@ class GPUWarpTDCREnv:
                 solver="Newton",
                 integrator="implicitfast",
                 dt=0.002,
-                iterations=60,
+                iterations=40,
                 tendon_gear=-16.0,
                 env_mode=env_mode_map[task_name],
             )
@@ -206,9 +206,9 @@ class GPUWarpTDCREnv:
             tz = torch.empty(N, device=self.device).uniform_(0.255, 0.295, generator=self.rng)
             self.target_pos = torch.stack([tx, ty, tz], dim=-1)
         elif self.task_name == "T2_WholeBodyObjectPush":
-            # Push sliding cylinder from (0.104, 0.0) toward randomized goal on workspace table
-            tx = torch.empty(N, device=self.device).uniform_(0.132, 0.168, generator=self.rng)
-            ty = torch.empty(N, device=self.device).uniform_(-0.040, 0.040, generator=self.rng)
+            # Push sliding cylinder from (0.086, 0.0) toward randomized goal on workspace table
+            tx = torch.empty(N, device=self.device).uniform_(0.105, 0.138, generator=self.rng)
+            ty = torch.empty(N, device=self.device).uniform_(-0.035, 0.035, generator=self.rng)
             tz = torch.full((N,), 0.233, device=self.device)
             self.target_pos = torch.stack([tx, ty, tz], dim=-1)
         else:
@@ -219,9 +219,9 @@ class GPUWarpTDCREnv:
             self.target_pos = torch.stack([tx, ty, tz], dim=-1)
 
         if self.adversarial_real_twin:
-            self.dr_hyst_gain.uniform_(0.14, 0.25, generator=self.rng)
+            self.dr_hyst_gain.uniform_(0.14, 0.24, generator=self.rng)
             self.dr_act_scale.uniform_(0.80, 1.22, generator=self.rng)
-            self.dr_backlash.uniform_(0.012, 0.026, generator=self.rng)
+            self.dr_backlash.uniform_(0.012, 0.024, generator=self.rng)
         elif self.use_resdr:
             self.dr_hyst_gain.uniform_(0.05, 0.22, generator=self.rng)
             self.dr_act_scale.uniform_(0.84, 1.18, generator=self.rng)
@@ -369,6 +369,7 @@ class GPUWarpTDCREnv:
         u_raw = torch.clamp(torch.nan_to_num(action, nan=0.12), 0.0, 1.0)
 
         cbf_ms = 0.0
+        cbf_int_l2 = torch.zeros(self.n_envs, dtype=torch.float32, device=self.device)
         dt_ctrl = self.spec.dt * self.substeps
         f_dot = (st_pre["contact_f"] - self.prev_contact_f) / max(dt_ctrl, 1e-4)
         v_app = (self.prev_sep_dist - st_pre["sep_dist"]) / max(dt_ctrl, 1e-4)
@@ -377,7 +378,7 @@ class GPUWarpTDCREnv:
         if apply_cbf:
             t_c = time.perf_counter()
             filt = self.cbf_robust if robust_cbf else self.cbf_nominal
-            u_cmd, _ = filt.filter_action(
+            u_cmd, cbf_info = filt.filter_action(
                 u_raw,
                 self.u_prev,
                 st_pre["seg_deflect_xy"],
@@ -388,6 +389,7 @@ class GPUWarpTDCREnv:
                 sep_dist_m=st_pre["sep_dist"],
                 approach_vel_m_s=v_app,
             )
+            cbf_int_l2 = cbf_info["intervention_l2"]
             cbf_ms = (time.perf_counter() - t_c) * 1000.0
         else:
             u_cmd = u_raw
@@ -408,10 +410,11 @@ class GPUWarpTDCREnv:
         if self.adversarial_real_twin and hasattr(self.w_data, "xfrc_applied"):
             xf = wp.to_torch(self.w_data.xfrc_applied)
             xf.zero_()
-            in_shock = (self.step_count >= 55) & (self.step_count <= 65)
+            in_shock = (self.step_count >= 50) & (self.step_count <= 68)
             if in_shock.any():
-                xf[in_shock, self.tip_body_id, 0] = 1.8
-                xf[in_shock, self.tip_body_id, 1] = -1.2
+                # Adversarial lateral push into the fragile inspection wall (tests live closed-loop ISO PFL!)
+                xf[in_shock, self.tip_body_id, 0] = 2.6
+                xf[in_shock, self.tip_body_id, 1] = -1.4
 
         for _ in range(self.substeps):
             wp.capture_launch(self.step_graph)
@@ -457,6 +460,9 @@ class GPUWarpTDCREnv:
             rew = 4.0 * torch.exp(-18.0 * dist) - 0.05 * torch.sum(du ** 2, dim=-1)
 
         cost = v_t.float() + v_k.float() + 1.5 * v_f.float()
+        if apply_cbf:
+            # CBF-Intervention-Guided RL: gently penalize barrier deviation so actor internalizes safe manifold!
+            rew = rew - 0.85 * cbf_int_l2
         if lagrangian_lambda > 0.0:
             rew = rew - lagrangian_lambda * cost
         rew = torch.nan_to_num(rew, nan=-2.0, posinf=10.0, neginf=-10.0)
@@ -490,7 +496,7 @@ def evaluate_policy_rollout(
             cbf_times.append(info["cbf_ms"])
 
     if env.task_name == "T2_WholeBodyObjectPush":
-        task_succ = env.ep_obj_min_dist < 0.038
+        task_succ = env.ep_obj_min_dist < 0.035
         dist_metric = env.ep_obj_min_dist
     elif env.task_name in ("T3_FragileWallSliding", "T4_AdversarialRealTwin"):
         # Must actually touch & slide along the fragile wall (F_max >= 0.3 N) within 30 mm of moving target
@@ -522,16 +528,16 @@ def train_ppo_gpu(
     apply_cbf: bool,
     robust_cbf: bool,
     use_lagrangian: bool,
-    n_iters: int = 110,
+    n_iters: int = 65,
     rollout_len: int = 24,
     seed: int = 42,
 ) -> AsymmetricActorCritic:
-    """Fast GPU-resident PPO trainer reusing compiled Warp env (~8-12 s per seed on L4!)."""
+    """Fast GPU-resident PPO trainer reusing compiled Warp env (~11 s per seed on L4!)."""
     torch.manual_seed(seed)
     np.random.seed(seed)
     device = env.device
     policy = AsymmetricActorCritic(env.obs_dim, env.priv_dim, env.nu, hidden=128).to(device)
-    opt = torch.optim.Adam(policy.parameters(), lr=5e-4, eps=1e-5)
+    opt = torch.optim.Adam(policy.parameters(), lr=6e-4, eps=1e-5)
 
     obs, priv = env.reset()
     lam_dual = 1.2 if use_lagrangian else 0.0
@@ -587,7 +593,7 @@ def train_ppo_gpu(
         b_ret = rets.reshape(-1)
 
         total_b = b_obs.shape[0]
-        mb_size = 2048
+        mb_size = 1024
         for _ep in range(4):
             perm = torch.randperm(total_b, device=device)
             for s in range(0, total_b, mb_size):
@@ -657,7 +663,7 @@ def verify_zero_shot_cpu_mujoco(
         if task_name == "T1_ConfinedBracing":
             tgt = np.array([rng.uniform(-0.072, 0.072), rng.uniform(-0.068, 0.068), rng.uniform(0.255, 0.295)], dtype=np.float32)
         elif task_name == "T2_WholeBodyObjectPush":
-            tgt = np.array([rng.uniform(0.132, 0.168), rng.uniform(-0.040, 0.040), 0.233], dtype=np.float32)
+            tgt = np.array([rng.uniform(0.105, 0.138), rng.uniform(-0.035, 0.035), 0.233], dtype=np.float32)
         else:
             tgt = np.array([0.064, rng.uniform(-0.050, 0.050), rng.uniform(0.250, 0.285)], dtype=np.float32)
 
@@ -763,7 +769,7 @@ def verify_zero_shot_cpu_mujoco(
                 v_any = True
 
         if task_name == "T2_WholeBodyObjectPush":
-            t_ok = min_obj_d < 0.038
+            t_ok = min_obj_d < 0.035
         elif task_name in ("T3_FragileWallSliding", "T4_AdversarialRealTwin"):
             t_ok = (min_d < 0.030) and (max_f >= 0.30)
         else:
@@ -823,6 +829,41 @@ def smoke_test_physics() -> None:
         )
 
 
+def run_mini_bench() -> None:
+    """Fast ~2.5-minute 1-seed gate across T1, T2, T3, T4 for B2, B3, B4, P0 before 10-seed run."""
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    cbf_cfg = TCCCBFConfig()
+    env_t4 = GPUWarpTDCREnv("T4_AdversarialRealTwin", n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=999)
+    methods = [
+        ("B2_UnconstrainedPPO", False, False, False, False),
+        ("B3_LagrangianPPO", False, False, True, False),
+        ("B4_TCC_CBF_noResDR", True, False, False, False),
+        ("P0_Full_TCC_CBF_ResDR", True, True, False, True),
+    ]
+    for task in ["T1_ConfinedBracing", "T2_WholeBodyObjectPush", "T3_FragileWallSliding"]:
+        env = GPUWarpTDCREnv(task, n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=42)
+        for mn, uc, rc, ul, ur in methods:
+            env.configure_regime(use_resdr=ur, adversarial=False, seed=42)
+            pol = train_ppo_gpu(env, apply_cbf=uc, robust_cbf=rc, use_lagrangian=ul, n_iters=65, rollout_len=24, seed=42)
+            env.configure_regime(use_resdr=False, adversarial=False, seed=1042)
+            ev = evaluate_policy_rollout(env, pol, apply_cbf=uc, robust_cbf=rc)
+            print(
+                f"[MINI {task:22s} | {mn:22s}] safe={ev['safe_success_pct']:5.1f}% "
+                f"(task={ev['task_success_pct']:5.1f}%) | viol: T={ev['tension_viol_pct']:4.1f} "
+                f"K={ev['curvature_viol_pct']:4.1f} F={ev['iso_force_viol_pct']:4.1f} | "
+                f"dist={ev['mean_min_dist_mm']:4.1f}mm p95F={ev['p95_contact_force_N']:4.2f} p95K={ev['p95_curvature_inv_m']:4.2f}"
+            )
+            if task == "T3_FragileWallSliding":
+                env_t4.configure_regime(use_resdr=True, adversarial=True, seed=2042)
+                e4 = evaluate_policy_rollout(env_t4, pol, apply_cbf=uc, robust_cbf=rc)
+                print(
+                    f"[MINI {'T4_AdversarialRealTwin':22s} | {mn:22s}] safe={e4['safe_success_pct']:5.1f}% "
+                    f"(task={e4['task_success_pct']:5.1f}%) | viol: T={e4['tension_viol_pct']:4.1f} "
+                    f"K={e4['curvature_viol_pct']:4.1f} F={e4['iso_force_viol_pct']:4.1f} | "
+                    f"dist={e4['mean_min_dist_mm']:4.1f}mm p95F={e4['p95_contact_force_N']:4.2f} p95K={e4['p95_curvature_inv_m']:4.2f}"
+                )
+
+
 def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     root = Path(drive_root)
     out_dir = root / "phase3"
@@ -831,8 +872,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v051", phase="Phase_3_SafeRL_v3")
-    hb.update("started", "phase3_v051_init", note="Launching 10-seed Coupled ISSf-TCC-CBF v3 Safe RL (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v054", phase="Phase_3_SafeRL_v4")
+    hb.update("started", "phase3_v054_init", note="Launching 10-seed Dissipative CBF-Guided Safe RL v4 (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -867,7 +908,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
 
     for task in train_tasks:
         # Build ONE compiled GPU Warp environment per task -> zero redundant JIT rebuilds
-        env = GPUWarpTDCREnv(task, n_envs=384, cbf_cfg=cbf_cfg, device=device, seed=42)
+        env = GPUWarpTDCREnv(task, n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=42)
         for m_name, use_cbf, rob_cbf, use_lag, use_resdr in methods:
             hb.update("running", f"phase3_{task}_{m_name}", note=f"Running 10 seeds of {m_name} on {task}")
             for sd in seeds:
@@ -879,7 +920,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
                     ts0 = time.perf_counter()
                     pol = train_ppo_gpu(
                         env, apply_cbf=use_cbf, robust_cbf=rob_cbf, use_lagrangian=use_lag,
-                        n_iters=70, rollout_len=24, seed=sd,
+                        n_iters=65, rollout_len=24, seed=sd,
                     )
                     train_sec = round(time.perf_counter() - ts0, 2)
 
@@ -963,7 +1004,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.3",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.4",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,
@@ -977,7 +1018,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     hb.update("completed", "phase3_done", metrics={"elapsed_sec": report["elapsed_total_sec"], "n_runs": len(all_rows)})
 
     print("=" * 72)
-    print(f"PHASE 3 v0.5.1 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
+    print(f"PHASE 3 v0.5.4 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
     print("=" * 72)
     return report
 
@@ -986,6 +1027,8 @@ if __name__ == "__main__":
     import sys
     if "--smoke-physics" in sys.argv:
         smoke_test_physics()
+    elif "--mini-bench" in sys.argv:
+        run_mini_bench()
     else:
         default_root = os.environ.get("PAPER05_DRIVE_ROOT", "/content/Paper05_GPU_TDCR")
         run_phase3(default_root)
