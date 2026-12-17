@@ -452,9 +452,13 @@ class GPUWarpTDCREnv:
             d_tip_obj = torch.linalg.norm(tip_pos[:, :2] - p_pos[:, :2], dim=-1)
             d_obj_goal = torch.linalg.norm(p_pos[:, :2] - self.target_pos[:, :2], dim=-1)
             self.ep_obj_min_dist = torch.minimum(self.ep_obj_min_dist, d_obj_goal)
+            init_xy = torch.tensor([[0.086, 0.0]], dtype=torch.float32, device=self.device)
+            d_init_goal = torch.linalg.norm(init_xy - self.target_pos[:, :2], dim=-1).clamp(min=0.02)
+            push_prog = torch.clamp((d_init_goal - d_obj_goal) / d_init_goal, -0.5, 1.2)
             rew = (
-                2.2 * torch.exp(-15.0 * d_tip_obj)
-                + 5.0 * torch.exp(-16.0 * d_obj_goal)
+                3.0 * torch.exp(-12.0 * d_tip_obj)
+                + 5.5 * push_prog
+                + 2.5 * torch.exp(-22.0 * d_obj_goal) * (push_prog > 0.05).float()
                 - 0.04 * torch.sum(du ** 2, dim=-1)
             )
         elif self.task_name in ("T3_FragileWallSliding", "T4_AdversarialRealTwin"):
@@ -914,8 +918,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v065", phase="Phase_3_SafeRL_v065")
-    hb.update("started", "phase3_v065_init", note="Launching FINAL 10-seed ISO-Deadzone-SSM Exact KKT Passive Safe RL (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v066", phase="Phase_3_SafeRL_v066")
+    hb.update("started", "phase3_v066_init", note="Launching FINAL 10-seed ISO-Deadzone-SSM Exact KKT Passive Safe RL v0.6.6 (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -1052,7 +1056,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.6.5",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.6.6",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,
@@ -1066,7 +1070,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     hb.update("completed", "phase3_done", metrics={"elapsed_sec": report["elapsed_total_sec"], "n_runs": len(all_rows)})
 
     print("=" * 72)
-    print(f"PHASE 3 v0.6.5 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
+    print(f"PHASE 3 v0.6.6 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
     print("=" * 72)
     return report
 
