@@ -28,15 +28,15 @@ class TCCCBFConfig:
     T_min_N: float = 0.5
     T_max_N: float = 12.0               # Calibrated from D1 Mark-10 real hardware (p95=6.33 N, max=11.18 N)
     du_max: float = 0.10                # Smooth nominal slew-rate cap per 10 ms control step
-    du_emergency: float = 0.16          # Smooth passive barrier release (zero bounce!)
+    du_emergency: float = 0.16          # Upward cap stays smooth; downward barrier unloading is instantaneous (passive!)
     kappa_max_inv_m: float = 6.0        # Calibrated from D1 FBG optical strain data (p95=5.17, max=5.34 1/m)
     F_safe_N: float = 8.0               # ISO 10218-2:2025 Annex M fragile contact force ceiling (N)
     robust_act_margin: float = 1.24     # ISSf-CBF margin -> u_max = 0.605 (9.68 N -> <=12 N under +/-24% drift)
-    tau_d_force_sec: float = 0.018      # Smooth predictive impact lead time (HO-CBF)
-    d_ssm_m: float = 0.014              # Separation cushion (passive PFL mode)
-    k_ssm_Ns_m: float = 0.0             # Strictly passive PFL (zero pre-contact bounce)
+    tau_d_force_sec: float = 0.020      # Smooth predictive impact lead time (HO-CBF)
+    d_ssm_m: float = 0.022              # ISO 10218-2:2025 SSM pre-contact separation cushion (22 mm)
+    k_ssm_Ns_m: float = 12.0            # Strictly passive ISO 10218-2:2025 SSM approach damping (zero opposing kick!)
     curv_band_frac: float = 0.65        # Begin exact coupled curvature QP-CBF at 65% of k_lim_eff
-    force_band_frac: float = 0.42       # Begin exact ISO force QP-CBF at 42% of f_lim_eff
+    force_band_frac: float = 0.45       # Begin exact ISO force QP-CBF at 45% of f_lim_eff (~2.6 N)
 
 
 def _exact_active_set_halfspace_project(
@@ -142,10 +142,14 @@ class VectorizedTCCCBFFilter:
                     budget_s = (1.0 - r_s) * ref_proj
                     du = _exact_active_set_halfspace_project(du, a_s, budget_s, n_iters=5)
 
-        # 3) Barrier 3: Exact Active-Set KKT Passive ISO 10218-2:2025 PFL HO-CBF
+        # 3) Barrier 3: Exact Active-Set KKT Strictly Passive ISO 10218-2:2025 Unified SSM + PFL HO-CBF
         f_eff = contact_force_N.clone()
         if contact_force_dot_N_s is not None:
             f_eff = f_eff + cfg.tau_d_force_sec * torch.clamp(contact_force_dot_N_s, min=0.0)
+        if self.robust_mode and (sep_dist_m is not None) and (approach_vel_m_s is not None) and cfg.k_ssm_Ns_m > 0.0:
+            # Purely passive SSM pre-contact throttle easing: vanishes to 0 when sliding gently (v_app -> 0)!
+            ssm_prox = torch.clamp(1.0 - sep_dist_m / max(cfg.d_ssm_m, 1e-4), 0.0, 1.0)
+            f_eff = f_eff + cfg.k_ssm_Ns_m * ssm_prox * torch.clamp(approach_vel_m_s, min=0.0)
 
         f_lim_eff = cfg.F_safe_N * (0.72 if self.robust_mode else 0.97)
         f_onset = cfg.force_band_frac * f_lim_eff
@@ -161,11 +165,16 @@ class VectorizedTCCCBFFilter:
 
         u = self.u_min + du
 
-        # Smooth passive emergency release (zero active kick, zero oscillation!)
+        # Asymmetric Passive Slew Enforcement:
+        # Upward tension ramp is always capped at +du_max (smooth!), while downward tension UNLOADING during
+        # active barrier protection is instantaneous down to u_min (100% passive, zero energy injection, zero lag!)
         emerg = (curv_active | force_active).unsqueeze(-1)
-        du_lim = torch.where(emerg, torch.full_like(u, cfg.du_emergency), torch.full_like(u, cfg.du_max))
-        lo_fin = torch.maximum(torch.full_like(u, self.u_min), u_prev - du_lim)
-        hi_fin = torch.minimum(torch.full_like(u, self.u_max), u_prev + du_lim)
+        lo_fin = torch.where(
+            emerg,
+            torch.full_like(u, self.u_min),
+            torch.maximum(torch.full_like(u, self.u_min), u_prev - cfg.du_max),
+        )
+        hi_fin = torch.minimum(torch.full_like(u, self.u_max), u_prev + cfg.du_max)
         u = torch.clamp(u, lo_fin, hi_fin)
         u = torch.clamp(u, self.u_min, self.u_max)
 
