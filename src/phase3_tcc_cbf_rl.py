@@ -206,9 +206,9 @@ class GPUWarpTDCREnv:
             tz = torch.empty(N, device=self.device).uniform_(0.255, 0.295, generator=self.rng)
             self.target_pos = torch.stack([tx, ty, tz], dim=-1)
         elif self.task_name == "T2_WholeBodyObjectPush":
-            # Push sliding cylinder from (0.086, 0.0) toward randomized goal on workspace table
-            tx = torch.empty(N, device=self.device).uniform_(0.105, 0.138, generator=self.rng)
-            ty = torch.empty(N, device=self.device).uniform_(-0.035, 0.035, generator=self.rng)
+            # Push sliding 90g payload cylinder from (0.086, 0.0) toward randomized goal on workspace table
+            tx = torch.empty(N, device=self.device).uniform_(0.112, 0.146, generator=self.rng)
+            ty = torch.empty(N, device=self.device).uniform_(-0.036, 0.036, generator=self.rng)
             tz = torch.full((N,), 0.233, device=self.device)
             self.target_pos = torch.stack([tx, ty, tz], dim=-1)
         else:
@@ -461,8 +461,8 @@ class GPUWarpTDCREnv:
 
         cost = v_t.float() + v_k.float() + 1.5 * v_f.float()
         if apply_cbf:
-            # CBF-Intervention-Guided RL: gently penalize barrier deviation so actor internalizes safe manifold!
-            rew = rew - 0.85 * cbf_int_l2
+            # Squared CBF-Intervention-Guided RL: zero gradient near interior (no timidity!), smoothly guides away from barrier wall!
+            rew = rew - 0.45 * (cbf_int_l2 ** 2)
         if lagrangian_lambda > 0.0:
             rew = rew - lagrangian_lambda * cost
         rew = torch.nan_to_num(rew, nan=-2.0, posinf=10.0, neginf=-10.0)
@@ -663,7 +663,7 @@ def verify_zero_shot_cpu_mujoco(
         if task_name == "T1_ConfinedBracing":
             tgt = np.array([rng.uniform(-0.072, 0.072), rng.uniform(-0.068, 0.068), rng.uniform(0.255, 0.295)], dtype=np.float32)
         elif task_name == "T2_WholeBodyObjectPush":
-            tgt = np.array([rng.uniform(0.105, 0.138), rng.uniform(-0.035, 0.035), 0.233], dtype=np.float32)
+            tgt = np.array([rng.uniform(0.112, 0.146), rng.uniform(-0.036, 0.036), 0.233], dtype=np.float32)
         else:
             tgt = np.array([0.064, rng.uniform(-0.050, 0.050), rng.uniform(0.250, 0.285)], dtype=np.float32)
 
@@ -844,7 +844,7 @@ def run_mini_bench() -> None:
         env = GPUWarpTDCREnv(task, n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=42)
         for mn, uc, rc, ul, ur in methods:
             env.configure_regime(use_resdr=ur, adversarial=False, seed=42)
-            pol = train_ppo_gpu(env, apply_cbf=uc, robust_cbf=rc, use_lagrangian=ul, n_iters=65, rollout_len=24, seed=42)
+            pol = train_ppo_gpu(env, apply_cbf=uc, robust_cbf=rc, use_lagrangian=ul, n_iters=75, rollout_len=24, seed=42)
             env.configure_regime(use_resdr=False, adversarial=False, seed=1042)
             ev = evaluate_policy_rollout(env, pol, apply_cbf=uc, robust_cbf=rc)
             print(
@@ -872,8 +872,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v054", phase="Phase_3_SafeRL_v4")
-    hb.update("started", "phase3_v054_init", note="Launching 10-seed Dissipative CBF-Guided Safe RL v4 (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v055", phase="Phase_3_SafeRL_v5")
+    hb.update("started", "phase3_v055_init", note="Launching 10-seed Dissipative CBF-Guided Safe RL v5 (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -920,7 +920,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
                     ts0 = time.perf_counter()
                     pol = train_ppo_gpu(
                         env, apply_cbf=use_cbf, robust_cbf=rob_cbf, use_lagrangian=use_lag,
-                        n_iters=65, rollout_len=24, seed=sd,
+                        n_iters=75, rollout_len=24, seed=sd,
                     )
                     train_sec = round(time.perf_counter() - ts0, 2)
 
@@ -1004,7 +1004,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.4",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.5",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,

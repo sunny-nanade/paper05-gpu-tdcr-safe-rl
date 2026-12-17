@@ -26,15 +26,15 @@ class TCCCBFConfig:
     T_min_N: float = 0.5
     T_max_N: float = 12.0               # Calibrated from D1 Mark-10 real hardware (p95=6.33 N, max=11.18 N)
     du_max: float = 0.10                # Smooth nominal slew-rate cap per 10 ms control step
-    du_emergency: float = 0.18          # Smooth dissipative safety release (zero bang-bang chattering!)
+    du_emergency: float = 0.22          # Smooth dissipative safety release (zero bang-bang chattering!)
     kappa_max_inv_m: float = 6.0        # Calibrated from D1 FBG optical strain data (p95=5.17, max=5.34 1/m)
     F_safe_N: float = 8.0               # ISO 10218-2:2025 Annex M fragile contact force ceiling (N)
     robust_act_margin: float = 1.38     # Exact ISSf-CBF margin for +/-22% scale * Capstan hysteresis
-    tau_d_force_sec: float = 0.025      # Relative-degree-2 HO-CBF predictive impact lead time (s)
+    tau_d_force_sec: float = 0.030      # Relative-degree-2 HO-CBF predictive impact lead time (s)
     d_ssm_m: float = 0.018              # ISO 10218-2:2025 SSM pre-contact separation cushion (18 mm)
-    k_ssm_Ns_m: float = 8.0             # Smooth ISO 10218-2:2025 SSM approach damping (non-repulsive!)
+    k_ssm_Ns_m: float = 10.0            # Smooth ISO 10218-2:2025 SSM approach damping (non-repulsive!)
     curv_band_frac: float = 0.68        # Begin smooth coupled curvature attenuation at 68% of k_lim_eff
-    force_band_frac: float = 0.45       # Begin smooth ISO force attenuation at 45% of f_lim_eff (~2.6 N)
+    force_band_frac: float = 0.42       # Begin smooth ISO force attenuation at 42% of f_lim_eff (~2.0 N)
 
 
 class VectorizedTCCCBFFilter:
@@ -122,9 +122,9 @@ class VectorizedTCCCBFFilter:
             ssm_prox = torch.clamp(1.0 - sep_dist_m / max(cfg.d_ssm_m, 1e-4), 0.0, 1.0)
             f_eff = f_eff + cfg.k_ssm_Ns_m * ssm_prox * torch.clamp(approach_vel_m_s, min=0.0)
 
-        f_lim_eff = cfg.F_safe_N * (0.72 if self.robust_mode else 0.90)
+        f_lim_eff = cfg.F_safe_N * (0.60 if self.robust_mode else 0.88)
         f_onset = cfg.force_band_frac * f_lim_eff
-        f_ratio = ((f_eff - f_onset) / max(f_lim_eff - f_onset, 1e-4)).clamp(0.0, 1.2)  # (N,)
+        f_ratio = ((f_eff - f_onset) / max(f_lim_eff - f_onset, 1e-4)).clamp(0.0, 1.3)  # (N,)
         force_active = f_ratio > 0.0
 
         align_f = torch.sum(self.tendon_dirs_flat.unsqueeze(0) * contact_push_dir_xy.unsqueeze(1), dim=-1)  # (N, nu)
@@ -134,8 +134,8 @@ class VectorizedTCCCBFFilter:
 
         att_f = (1.0 - (f_ratio.unsqueeze(-1) * push_w).clamp(0.0, 1.0))
         u = self.u_min + (u - self.u_min) * att_f
-        retract_f = torch.clamp((f_eff - 0.80 * f_lim_eff) / max(0.20 * f_lim_eff, 1e-4), 0.0, 1.0).unsqueeze(-1)
-        u = u + 0.14 * retract_f * pull_away_w
+        retract_f = torch.clamp((f_eff - 0.68 * f_lim_eff) / max(0.32 * f_lim_eff, 1e-4), 0.0, 1.2).unsqueeze(-1)
+        u = u + 0.24 * retract_f * pull_away_w
 
         # Smooth emergency release (0.18 vs 0.10 nominal -> responsive yet 100% chatter-free!)
         emerg = (curv_active | force_active).unsqueeze(-1)
