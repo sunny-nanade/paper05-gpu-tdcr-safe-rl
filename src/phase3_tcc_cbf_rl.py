@@ -120,14 +120,14 @@ class GPUWarpTDCREnv:
                 tendons_per_segment=3,
                 tendon_radii=[0.012, 0.011, 0.010],
                 segment_stiffness=[0.80, 0.52, 0.34],
-                segment_damping=[0.025, 0.018, 0.012],
+                segment_damping=[0.045, 0.032, 0.022],
                 contact_geom="capsule",
                 cone="elliptic",
                 solver="Newton",
                 integrator="implicitfast",
                 dt=0.002,
-                iterations=30,
-                tendon_gear=-20.0,
+                iterations=40,
+                tendon_gear=-16.0,
                 env_mode=env_mode_map[task_name],
             )
         self.spec = spec
@@ -160,6 +160,7 @@ class GPUWarpTDCREnv:
         self.substeps = 5  # 100 Hz control rate (5 x 2 ms = 10 ms)
         self.max_steps = 120  # 1.2 s episode horizon
         self.cbf_cfg = cbf_cfg or TCCCBFConfig()
+        self.cbf_cfg.tendon_gear_abs = abs(float(self.spec.tendon_gear))
         self.cbf = VectorizedTCCCBFFilter(self.cbf_cfg, device=device)
 
         # Per-env buffers on GPU
@@ -238,8 +239,17 @@ class GPUWarpTDCREnv:
         return self._get_obs()
 
     def _read_state(self) -> Dict[str, torch.Tensor]:
-        qpos = wp.to_torch(self.w_data.qpos)[:, : self.n_bend_dof]  # (N, 36)
-        site_xpos = wp.to_torch(self.w_data.site_xpos)
+        qpos_full = wp.to_torch(self.w_data.qpos)
+        qvel_full = wp.to_torch(self.w_data.qvel)
+        # Detect and sanitize any solver-unstable world cleanly on GPU (logs as buckling violation)
+        bad_world = torch.isnan(qpos_full).any(dim=-1) | torch.isinf(qpos_full).any(dim=-1) | (torch.abs(qpos_full[:, : self.n_bend_dof]) > 4.0).any(dim=-1)
+        if bad_world.any():
+            qpos_full[bad_world] = 0.0
+            qvel_full[bad_world] = 0.0
+            self.ep_viol_curv += bad_world.long()
+
+        qpos = torch.nan_to_num(qpos_full[:, : self.n_bend_dof], nan=0.0, posinf=0.55, neginf=-0.55)
+        site_xpos = torch.nan_to_num(wp.to_torch(self.w_data.site_xpos), nan=0.0, posinf=1.0, neginf=-1.0)
         tip_pos = site_xpos[:, self.tip_site_id, :]  # (N, 3)
 
         # Segment bending vectors & curvatures (1/m): sum of joint angles / segment length
@@ -262,7 +272,7 @@ class GPUWarpTDCREnv:
             pass
 
         # Distributed whole-body boundary penetration force across ALL disks (physical contact compliance model)
-        all_xpos = wp.to_torch(self.w_data.xpos)  # (N, nbody, 3)
+        all_xpos = torch.nan_to_num(wp.to_torch(self.w_data.xpos), nan=0.0, posinf=1.0, neginf=-1.0)  # (N, nbody, 3)
         disk_xpos = all_xpos[:, 2 : 2 + self.spec.n_segments * self.spec.disks_per_segment, :]
         if self.spec.env_mode in ("fragile_slide", "wall"):
             # Angled/vertical wall at x ~ 0.044 m
@@ -323,6 +333,8 @@ class GPUWarpTDCREnv:
             self.dr_hyst_gain,
             shock_flag,
         ], dim=-1)
+        obs = torch.nan_to_num(obs, nan=0.0, posinf=5.0, neginf=-5.0).clamp(-10.0, 10.0)
+        priv = torch.nan_to_num(priv, nan=0.0, posinf=5.0, neginf=-5.0).clamp(-10.0, 10.0)
         return obs, priv
 
     def step(
@@ -413,6 +425,7 @@ class GPUWarpTDCREnv:
         cost = v_t.float() + v_k.float() + 1.5 * v_f.float()
         if lagrangian_lambda > 0.0:
             rew = rew - lagrangian_lambda * cost
+        rew = torch.nan_to_num(rew, nan=-5.0, posinf=10.0, neginf=-10.0)
 
         done = self.step_count >= self.max_steps
         info = {
@@ -423,6 +436,8 @@ class GPUWarpTDCREnv:
             "max_kappa": self.ep_max_kappa,
         }
         obs, priv = self._get_obs()
+        obs = torch.nan_to_num(obs, nan=0.0, posinf=5.0, neginf=-5.0).clamp(-10.0, 10.0)
+        priv = torch.nan_to_num(priv, nan=0.0, posinf=5.0, neginf=-5.0).clamp(-10.0, 10.0)
         return obs, priv, rew, done, info
 
 

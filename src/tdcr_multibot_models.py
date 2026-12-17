@@ -102,11 +102,11 @@ def build_parametric_tdcr_mjcf(spec: TDCRSpec) -> str:
 
         lines = [
             f'{indent}<body name="disk_{disk_idx}" pos="0 0 {z_off:.6f}">',
-            f'{indent}  <inertial pos="0 0 0" mass="{spec.disk_mass:.6f}" diaginertia="1e-6 1e-6 1.5e-6"/>',
+            f'{indent}  <inertial pos="0 0 0" mass="{spec.disk_mass:.6f}" diaginertia="4e-6 4e-6 6e-6"/>',
             f'{indent}  <joint name="bx_{disk_idx}" type="hinge" axis="1 0 0" '
-            f'stiffness="{k_j:.5f}" damping="{c_j:.5f}" armature="1e-5" range="-0.55 0.55"/>',
+            f'stiffness="{k_j:.5f}" damping="{c_j:.5f}" armature="2e-4" range="-0.55 0.55"/>',
             f'{indent}  <joint name="by_{disk_idx}" type="hinge" axis="0 1 0" '
-            f'stiffness="{k_j:.5f}" damping="{c_j:.5f}" armature="1e-5" range="-0.55 0.55"/>',
+            f'stiffness="{k_j:.5f}" damping="{c_j:.5f}" armature="2e-4" range="-0.55 0.55"/>',
             f'{indent}  {_disk_geom_xml(disk_idx, spec.contact_geom, disk_r, disk_h, s)}',
             f'{indent}  <geom name="rod_{disk_idx}" type="capsule" fromto="0 0 {-dz*0.48:.6f} 0 0 0" '
             f'size="0.0022" rgba="0.82 0.84 0.88 1" contype="0" conaffinity="0"/>',

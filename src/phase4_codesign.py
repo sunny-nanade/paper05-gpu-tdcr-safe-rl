@@ -58,13 +58,14 @@ def _eval_morphology(
             tendons_per_segment=3,
             tendon_radii=[r_prox, r_mid, r_dist],
             segment_stiffness=[k1, k2, k3],
-            segment_damping=[k1 * 0.032, k2 * 0.032, k3 * 0.032],
+            segment_damping=[max(0.02, k1 * 0.055), max(0.018, k2 * 0.055), max(0.015, k3 * 0.055)],
             contact_geom="capsule",
             cone="elliptic",
             solver="Newton",
             integrator="implicitfast",
             dt=0.002,
-            iterations=30,
+            iterations=40,
+            tendon_gear=-16.0,
             env_mode=env_mode,
         )
         env = GPUWarpTDCREnv(
