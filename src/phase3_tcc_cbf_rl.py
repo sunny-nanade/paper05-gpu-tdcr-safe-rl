@@ -173,6 +173,7 @@ class GPUWarpTDCREnv:
         self.u_prev = torch.full((n_envs, self.nu), 0.12, dtype=torch.float32, device=device)
         self.u_hyst_z = torch.zeros((n_envs, self.nu), dtype=torch.float32, device=device)
         self.prev_contact_f = torch.zeros(n_envs, dtype=torch.float32, device=device)
+        self.prev_sep_dist = torch.full((n_envs,), 0.05, dtype=torch.float32, device=device)
         self.target_pos = torch.zeros((n_envs, 3), dtype=torch.float32, device=device)
 
         self.dr_hyst_gain = torch.zeros((n_envs, 1), dtype=torch.float32, device=device)
@@ -237,6 +238,7 @@ class GPUWarpTDCREnv:
         self.u_prev.fill_(0.12)
         self.u_hyst_z.zero_()
         self.prev_contact_f.zero_()
+        self.prev_sep_dist.fill_(0.05)
         self.ep_viol_tension.zero_()
         self.ep_viol_curv.zero_()
         self.ep_viol_force.zero_()
@@ -279,10 +281,12 @@ class GPUWarpTDCREnv:
         disk_xpos = all_xpos[:, self.disk_body_ids, :]
 
         contact_f = torch.zeros(self.n_envs, dtype=torch.float32, device=self.device)
+        sep_dist = torch.full((self.n_envs,), 0.10, dtype=torch.float32, device=self.device)
         if self.spec.env_mode in ("fragile_slide", "wall"):
             # Vertical compliant fragile wall inner face at x=0.064; disk_r ~ 0.014 -> contact onset at disk center x=0.048
             pen = torch.clamp(disk_xpos[:, :, 0] - 0.048, min=0.0)
             contact_f = torch.sum(pen * 440.0, dim=-1)
+            sep_dist = torch.clamp(0.048 - disk_xpos[:, :, 0].max(dim=-1).values, min=0.0)
         elif self.spec.env_mode == "tunnel":
             # Walls at |x| = 0.087 + two horizontal pillars at (0.042, 0.114) and (-0.038, 0.204)
             pen_w = torch.clamp(torch.abs(disk_xpos[:, :, 0]) - 0.072, min=0.0)
@@ -290,13 +294,18 @@ class GPUWarpTDCREnv:
             d_p2 = torch.sqrt((disk_xpos[:, :, 0] + 0.038) ** 2 + (disk_xpos[:, :, 2] - 0.204) ** 2)
             pen_p = torch.clamp(0.032 - d_p1, min=0.0) + torch.clamp(0.032 - d_p2, min=0.0)
             contact_f = torch.sum((pen_w + pen_p) * 380.0, dim=-1)
+            sep_w = torch.clamp(0.072 - torch.abs(disk_xpos[:, :, 0]).max(dim=-1).values, min=0.0)
+            sep_p = torch.minimum(d_p1.min(dim=-1).values, d_p2.min(dim=-1).values) - 0.032
+            sep_dist = torch.clamp(torch.minimum(sep_w, sep_p), min=0.0)
         elif self.spec.env_mode == "coiling" and self.payload_body_id >= 0:
             p_pos = all_xpos[:, self.payload_body_id, :].unsqueeze(1)
             d_xy = torch.linalg.norm(disk_xpos[:, :, :2] - p_pos[:, :, :2], dim=-1)
             in_z = (torch.abs(disk_xpos[:, :, 2] - p_pos[:, :, 2]) < 0.036).float()
             pen_c = torch.clamp(0.038 - d_xy, min=0.0) * in_z
             contact_f = torch.sum(pen_c * 420.0, dim=-1)
+            sep_dist = torch.clamp(d_xy.min(dim=-1).values - 0.038, min=0.0)
         contact_f = torch.nan_to_num(contact_f, nan=0.0, posinf=30.0, neginf=0.0).clamp(0.0, 30.0)
+        sep_dist = torch.nan_to_num(sep_dist, nan=0.05, posinf=0.10, neginf=0.0).clamp(0.0, 0.10)
 
         # Unit XY direction pushing INTO active obstacle
         push_dir = torch.zeros((self.n_envs, 2), dtype=torch.float32, device=self.device)
@@ -314,6 +323,7 @@ class GPUWarpTDCREnv:
             "seg_deflect_xy": seg_deflect_xy,
             "seg_kappa": seg_kappa,
             "contact_f": contact_f,
+            "sep_dist": sep_dist,
             "push_dir": push_dir,
             "payload_pos": payload_pos,
         }
@@ -361,7 +371,9 @@ class GPUWarpTDCREnv:
         cbf_ms = 0.0
         dt_ctrl = self.spec.dt * self.substeps
         f_dot = (st_pre["contact_f"] - self.prev_contact_f) / max(dt_ctrl, 1e-4)
+        v_app = (self.prev_sep_dist - st_pre["sep_dist"]) / max(dt_ctrl, 1e-4)
         self.prev_contact_f = st_pre["contact_f"].detach()
+        self.prev_sep_dist = st_pre["sep_dist"].detach()
         if apply_cbf:
             t_c = time.perf_counter()
             filt = self.cbf_robust if robust_cbf else self.cbf_nominal
@@ -373,6 +385,8 @@ class GPUWarpTDCREnv:
                 st_pre["contact_f"],
                 st_pre["push_dir"],
                 contact_force_dot_N_s=f_dot,
+                sep_dist_m=st_pre["sep_dist"],
+                approach_vel_m_s=v_app,
             )
             cbf_ms = (time.perf_counter() - t_c) * 1000.0
         else:
@@ -649,6 +663,7 @@ def verify_zero_shot_cpu_mujoco(
 
         u_prev = torch.full((1, m.nu), 0.12, dtype=torch.float32, device=cpu_dev)
         prev_cf = 0.0
+        prev_sep = 0.05
         v_any = False
         min_d, min_obj_d, max_f, max_k = 9.9, 9.9, 0.0, 0.0
         disk_ids = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"disk_{i}") for i in range(1, n_disks_tot + 1)]
@@ -664,18 +679,21 @@ def verify_zero_shot_cpu_mujoco(
 
             if spec.env_mode in ("fragile_slide", "wall"):
                 cf = float(np.sum(np.maximum(disk_x[:, 0] - 0.048, 0.0) * 440.0))
+                sep_c = float(max(0.0, 0.048 - np.max(disk_x[:, 0])))
                 pdir = torch.tensor([[1.0, 0.0]], dtype=torch.float32)
             elif spec.env_mode == "tunnel":
                 pen_w = np.maximum(np.abs(disk_x[:, 0]) - 0.072, 0.0)
                 d1 = np.sqrt((disk_x[:, 0] - 0.042) ** 2 + (disk_x[:, 2] - 0.114) ** 2)
                 d2 = np.sqrt((disk_x[:, 0] + 0.038) ** 2 + (disk_x[:, 2] - 0.204) ** 2)
                 cf = float(np.sum((pen_w + np.maximum(0.032 - d1, 0.0) + np.maximum(0.032 - d2, 0.0)) * 380.0))
+                sep_c = float(max(0.0, min(0.072 - np.max(np.abs(disk_x[:, 0])), min(np.min(d1), np.min(d2)) - 0.032)))
                 pdir = torch.tensor([[1.0 if tip[0] >= 0 else -1.0, 0.0]], dtype=torch.float32)
             else:
                 pp = d.xpos[pay_bid].astype(np.float32)
                 d_xy = np.linalg.norm(disk_x[:, :2] - pp[:2], axis=-1)
                 in_z = (np.abs(disk_x[:, 2] - pp[2]) < 0.036).astype(np.float32)
                 cf = float(np.sum(np.maximum(0.038 - d_xy, 0.0) * in_z * 420.0))
+                sep_c = float(max(0.0, np.min(d_xy) - 0.038))
                 dv = pp[:2] - tip[:2]
                 dn = max(float(np.linalg.norm(dv)), 1e-5)
                 pdir = torch.tensor([[dv[0] / dn, dv[1] / dn]], dtype=torch.float32)
@@ -695,7 +713,9 @@ def verify_zero_shot_cpu_mujoco(
             with torch.no_grad():
                 u_raw, _, _, _ = pol_cpu.get_action_and_value(obs, priv, deterministic=True)
             f_dot_cpu = (cf - prev_cf) / max(spec.dt * 5.0, 1e-4)
+            v_app_cpu = (prev_sep - sep_c) / max(spec.dt * 5.0, 1e-4)
             prev_cf = cf
+            prev_sep = sep_c
             u_cmd, _ = cbf_cpu.filter_action(
                 u_raw,
                 u_prev,
@@ -704,6 +724,8 @@ def verify_zero_shot_cpu_mujoco(
                 torch.tensor([cf], dtype=torch.float32),
                 pdir,
                 contact_force_dot_N_s=torch.tensor([f_dot_cpu], dtype=torch.float32),
+                sep_dist_m=torch.tensor([sep_c], dtype=torch.float32),
+                approach_vel_m_s=torch.tensor([v_app_cpu], dtype=torch.float32),
             )
             u_prev = u_cmd.detach()
             d.ctrl[:] = u_cmd.squeeze(0).numpy()
@@ -941,7 +963,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.2",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.3",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,

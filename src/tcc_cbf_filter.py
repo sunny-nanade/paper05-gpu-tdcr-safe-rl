@@ -31,6 +31,8 @@ class TCCCBFConfig:
     F_safe_N: float = 8.0               # ISO 10218-2:2025 Annex M fragile contact force ceiling (N)
     robust_act_margin: float = 1.44     # Exact ISSf-CBF bound for 1.22x scale * (1 + 0.18 Capstan hysteresis)
     tau_d_force_sec: float = 0.045      # Relative-degree-2 HO-CBF predictive impact-velocity lead time (s)
+    d_ssm_m: float = 0.026              # ISO 10218-2:2025 SSM pre-contact separation cushion (26 mm)
+    k_ssm_Ns_m: float = 28.0            # ISO 10218-2:2025 SSM approach-velocity damping gain (N*s/m)
     curv_band_frac: float = 0.64        # Begin smooth coupled curvature CBF attenuation at 64% of k_lim_eff
     force_band_frac: float = 0.30       # Begin smooth HO-CBF ISO force attenuation at 30% of f_lim_eff
 
@@ -78,6 +80,8 @@ class VectorizedTCCCBFFilter:
         contact_force_N: torch.Tensor,
         contact_push_dir_xy: torch.Tensor,
         contact_force_dot_N_s: Optional[torch.Tensor] = None,
+        sep_dist_m: Optional[torch.Tensor] = None,
+        approach_vel_m_s: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
         """Project nominal tendon commands u_nom (N, nu) onto the Coupled HO-ISSf-TCC-CBF safe set."""
         cfg = self.cfg
@@ -109,11 +113,14 @@ class VectorizedTCCCBFFilter:
         brake_s = torch.clamp((seg_kappa - 0.80 * k_lim_eff) / max(0.20 * k_lim_eff, 1e-4), 0.0, 1.2).unsqueeze(-1)
         u = u + (0.30 * brake_s * neg_w).max(dim=1).values
 
-        # 3) Barrier 3: Relative-Degree-2 High-Order ISO 10218-2:2025 Contact Force ISSf-CBF
+        # 3) Barrier 3: ISO 10218-2:2025 Unified SSM (Speed-and-Separation) + PFL (Power-and-Force) HO-CBF
+        f_eff = contact_force_N.clone()
         if contact_force_dot_N_s is not None:
-            f_eff = contact_force_N + cfg.tau_d_force_sec * torch.clamp(contact_force_dot_N_s, min=0.0)
-        else:
-            f_eff = contact_force_N
+            f_eff = f_eff + cfg.tau_d_force_sec * torch.clamp(contact_force_dot_N_s, min=0.0)
+        if self.robust_mode and (sep_dist_m is not None) and (approach_vel_m_s is not None):
+            # Pre-contact Speed-and-Separation Monitoring (SSM): vanishes cleanly when sliding gently (v_app -> 0)!
+            ssm_prox = torch.clamp(1.0 - sep_dist_m / max(cfg.d_ssm_m, 1e-4), 0.0, 1.0)
+            f_eff = f_eff + cfg.k_ssm_Ns_m * ssm_prox * torch.clamp(approach_vel_m_s, min=0.0)
 
         f_lim_eff = cfg.F_safe_N * (0.50 if self.robust_mode else 0.82)
         f_onset = cfg.force_band_frac * f_lim_eff
