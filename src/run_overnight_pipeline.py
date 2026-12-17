@@ -111,6 +111,19 @@ def main() -> None:
 
     print("=== MASTER STATUS ===")
     print(json.dumps(master, indent=2))
+    # Print compact single-line JSON payloads for requested phases so stdout capture never truncates
+    for ph in [x.strip() for x in args.phases.split(",") if x.strip()]:
+        p_map = {
+            "1": root / "phase1" / "phase1_vv10_report.json",
+            "2": root / "phase2" / "phase2_multilab_report.json",
+            "3": root / "phase3" / "phase3_safe_rl_report.json",
+            "4": root / "phase4" / "phase4_codesign_report.json",
+        }
+        rp = p_map.get(ph)
+        if rp and rp.exists():
+            print(f"=== BEGIN_COMPACT_JSON_PHASE_{ph} ===")
+            print(json.dumps(json.loads(rp.read_text(encoding="utf-8")), separators=(",", ":")))
+            print(f"=== END_COMPACT_JSON_PHASE_{ph} ===")
 
 
 if __name__ == "__main__":
