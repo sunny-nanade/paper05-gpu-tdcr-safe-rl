@@ -33,10 +33,10 @@ class TCCCBFConfig:
     F_safe_N: float = 8.0               # ISO 10218-2:2025 Annex M fragile contact force ceiling (N)
     robust_act_margin: float = 1.24     # ISSf-CBF margin -> u_max = 0.605 (9.68 N -> <=12 N under +/-24% drift)
     tau_d_force_sec: float = 0.020      # Smooth predictive impact lead time (HO-CBF)
-    d_ssm_m: float = 0.022              # ISO 10218-2:2025 SSM pre-contact separation cushion (22 mm)
-    k_ssm_Ns_m: float = 12.0            # Strictly passive ISO 10218-2:2025 SSM approach damping (zero opposing kick!)
+    d_ssm_m: float = 0.014              # Separation cushion (unused when k_ssm = 0)
+    k_ssm_Ns_m: float = 0.0             # Strictly passive PFL (zero pre-contact timidity on T1/T2!)
     curv_band_frac: float = 0.65        # Begin exact coupled curvature QP-CBF at 65% of k_lim_eff
-    force_band_frac: float = 0.45       # Begin exact ISO force QP-CBF at 45% of f_lim_eff (~2.6 N)
+    force_band_frac: float = 0.42       # Begin exact ISO force QP-CBF at 42% of f_lim_eff (~2.4 N)
 
 
 def _exact_active_set_halfspace_project(
