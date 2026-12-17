@@ -26,15 +26,15 @@ class TCCCBFConfig:
     T_min_N: float = 0.5
     T_max_N: float = 12.0               # Calibrated from D1 Mark-10 real hardware (p95=6.33 N, max=11.18 N)
     du_max: float = 0.10                # Smooth nominal slew-rate cap per 10 ms control step
-    du_emergency: float = 0.18          # Smooth chatter-free barrier release
+    du_emergency: float = 0.14          # Strictly passive smooth barrier release (zero bounce!)
     kappa_max_inv_m: float = 6.0        # Calibrated from D1 FBG optical strain data (p95=5.17, max=5.34 1/m)
     F_safe_N: float = 8.0               # ISO 10218-2:2025 Annex M fragile contact force ceiling (N)
     robust_act_margin: float = 1.24     # ISSf-CBF margin -> u_max = 0.605 (9.68 N -> <=12 N under +/-24% drift)
-    tau_d_force_sec: float = 0.022      # Smooth predictive impact lead time (zero resonance!)
-    d_ssm_m: float = 0.015              # Subtle ISO 10218-2:2025 SSM separation cushion (15 mm)
-    k_ssm_Ns_m: float = 3.0             # Gentle non-repulsive approach damping
-    curv_band_frac: float = 0.68        # Begin smooth coupled curvature attenuation at 68% of k_lim_eff
-    force_band_frac: float = 0.42       # Begin smooth ISO force attenuation at 42% of f_lim_eff
+    tau_d_force_sec: float = 0.015      # Smooth predictive impact lead time (zero resonance!)
+    d_ssm_m: float = 0.014              # Separation cushion (unused in purely passive PFL mode)
+    k_ssm_Ns_m: float = 0.0             # Strictly passive PFL (zero pre-contact repulsion/bounce!)
+    curv_band_frac: float = 0.65        # Begin smooth coupled curvature attenuation at 65% of k_lim_eff
+    force_band_frac: float = 0.40       # Begin smooth passive ISO force attenuation at 40% of f_lim_eff
 
 
 class VectorizedTCCCBFFilter:
@@ -106,33 +106,24 @@ class VectorizedTCCCBFFilter:
         pos_w = torch.clamp(align_all, min=0.0) * pass_mask  # (N, S, nu)
         att_per_seg = 1.0 - (k_ratio.unsqueeze(-1) * pos_w).clamp(0.0, 1.0)
         att_k_coupled = att_per_seg.min(dim=1).values  # (N, nu)
+        # Strictly passive (energy-dissipative) curvature attenuation: zero active opposing kicks!
         u = self.u_min + (u - self.u_min) * att_k_coupled
 
-        neg_w = torch.clamp(-align_all, min=0.0) * pass_mask
-        brake_s = torch.clamp((seg_kappa - 0.88 * k_lim_eff) / max(0.12 * k_lim_eff, 1e-4), 0.0, 1.0).unsqueeze(-1)
-        u = u + (0.10 * brake_s * neg_w).max(dim=1).values
-
-        # 3) Barrier 3: ISO 10218-2:2025 Unified SSM + PFL Smooth HO-CBF (chatter-free!)
+        # 3) Barrier 3: Strictly Passive ISO 10218-2:2025 PFL HO-CBF (zero active retraction bounce!)
         f_eff = contact_force_N.clone()
         if contact_force_dot_N_s is not None:
             f_eff = f_eff + cfg.tau_d_force_sec * torch.clamp(contact_force_dot_N_s, min=0.0)
-        if self.robust_mode and (sep_dist_m is not None) and (approach_vel_m_s is not None):
-            ssm_prox = torch.clamp(1.0 - sep_dist_m / max(cfg.d_ssm_m, 1e-4), 0.0, 1.0)
-            f_eff = f_eff + cfg.k_ssm_Ns_m * ssm_prox * torch.clamp(approach_vel_m_s, min=0.0)
 
-        f_lim_eff = cfg.F_safe_N * (0.68 if self.robust_mode else 0.97)
+        f_lim_eff = cfg.F_safe_N * (0.70 if self.robust_mode else 0.97)
         f_onset = cfg.force_band_frac * f_lim_eff
-        f_ratio = ((f_eff - f_onset) / max(f_lim_eff - f_onset, 1e-4)).clamp(0.0, 1.20)  # (N,)
+        f_ratio = ((f_eff - f_onset) / max(f_lim_eff - f_onset, 1e-4)).clamp(0.0, 1.0)  # (N,)
         force_active = f_ratio > 0.0
 
         align_f = torch.sum(self.tendon_dirs_flat.unsqueeze(0) * contact_push_dir_xy.unsqueeze(1), dim=-1)  # (N, nu)
         push_w = torch.clamp(align_f, min=0.0)
-        pull_away_w = torch.clamp(-align_f, min=0.0)
 
         att_f = (1.0 - (f_ratio.unsqueeze(-1) * push_w).clamp(0.0, 1.0))
         u = self.u_min + (u - self.u_min) * att_f
-        retract_f = torch.clamp((f_eff - 0.70 * f_lim_eff) / max(0.30 * f_lim_eff, 1e-4), 0.0, 1.1).unsqueeze(-1)
-        u = u + (0.22 if self.robust_mode else 0.08) * retract_f * pull_away_w
 
         # Smooth emergency release (0.16 vs 0.10 nominal -> zero oscillation!)
         emerg = (curv_active | force_active).unsqueeze(-1)

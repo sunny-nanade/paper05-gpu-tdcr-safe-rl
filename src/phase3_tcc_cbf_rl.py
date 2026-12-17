@@ -462,9 +462,9 @@ class GPUWarpTDCREnv:
 
         cost = v_t.float() + v_k.float() + 1.5 * v_f.float()
         if apply_cbf:
-            # CBF-Guided Safe RL: squared barrier-intervention guidance + soft margin cost if a transient exceeds F_safe
-            f_margin_excess = torch.clamp((st["contact_f"] - 0.78 * self.cbf_cfg.F_safe_N) / self.cbf_cfg.F_safe_N, min=0.0)
-            rew = rew - 0.45 * (cbf_int_l2 ** 2) - (2.0 * cost + 2.5 * f_margin_excess if robust_cbf else 0.0)
+            # Passive CBF-Guided Safe RL: squared barrier guidance + soft ISO force-margin regularization
+            f_margin_excess = torch.clamp((st["contact_f"] - 0.62 * self.cbf_cfg.F_safe_N) / self.cbf_cfg.F_safe_N, min=0.0)
+            rew = rew - 0.45 * (cbf_int_l2 ** 2) - (2.5 * cost + 3.5 * f_margin_excess if robust_cbf else 0.0)
         if lagrangian_lambda > 0.0:
             rew = rew - lagrangian_lambda * cost
         rew = torch.nan_to_num(rew, nan=-2.0, posinf=10.0, neginf=-10.0)
@@ -898,8 +898,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v058", phase="Phase_3_SafeRL_v8")
-    hb.update("started", "phase3_v058_init", note="Launching final 10-seed CBF-Guided Safe RL v8 (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v059", phase="Phase_3_SafeRL_v9")
+    hb.update("started", "phase3_v059_init", note="Launching final 10-seed Strictly Passive ISSf-TCC-CBF Safe RL v9 (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -1031,7 +1031,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.8",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.9",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,
