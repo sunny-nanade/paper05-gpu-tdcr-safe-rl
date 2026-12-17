@@ -462,8 +462,9 @@ class GPUWarpTDCREnv:
 
         cost = v_t.float() + v_k.float() + 1.5 * v_f.float()
         if apply_cbf:
-            # Squared CBF-Intervention-Guided RL: zero gradient near interior (no timidity!), smoothly guides away from barrier wall!
-            rew = rew - 0.45 * (cbf_int_l2 ** 2)
+            # CBF-Guided Safe RL: squared barrier-intervention guidance + soft margin cost if a transient exceeds F_safe
+            f_margin_excess = torch.clamp((st["contact_f"] - 0.78 * self.cbf_cfg.F_safe_N) / self.cbf_cfg.F_safe_N, min=0.0)
+            rew = rew - 0.45 * (cbf_int_l2 ** 2) - (2.0 * cost + 2.5 * f_margin_excess if robust_cbf else 0.0)
         if lagrangian_lambda > 0.0:
             rew = rew - lagrangian_lambda * cost
         rew = torch.nan_to_num(rew, nan=-2.0, posinf=10.0, neginf=-10.0)
@@ -538,7 +539,7 @@ def train_ppo_gpu(
     np.random.seed(seed)
     device = env.device
     policy = AsymmetricActorCritic(env.obs_dim, env.priv_dim, env.nu, hidden=128).to(device)
-    opt = torch.optim.Adam(policy.parameters(), lr=6e-4, eps=1e-5)
+    opt = torch.optim.Adam(policy.parameters(), lr=7.5e-4, eps=1e-5)
 
     obs, priv = env.reset()
     lam_dual = 1.2 if use_lagrangian else 0.0
@@ -594,8 +595,8 @@ def train_ppo_gpu(
         b_ret = rets.reshape(-1)
 
         total_b = b_obs.shape[0]
-        mb_size = 1024
-        for _ep in range(4):
+        mb_size = 2048
+        for _ep in range(3):
             perm = torch.randperm(total_b, device=device)
             for s in range(0, total_b, mb_size):
                 idx = perm[s : s + mb_size]
@@ -865,6 +866,30 @@ def run_mini_bench() -> None:
                 )
 
 
+def run_t3_3seed_gate() -> None:
+    """Fast 2-minute 3-seed gate on T3 & T4 verifying P0 beats B3 consistently across 3/3 seeds."""
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    cbf_cfg = TCCCBFConfig()
+    env = GPUWarpTDCREnv("T3_FragileWallSliding", n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=42)
+    env_t4 = GPUWarpTDCREnv("T4_AdversarialRealTwin", n_envs=256, cbf_cfg=cbf_cfg, device=device, seed=999)
+    for mn, uc, rc, ul, ur in [("B3_LagrangianPPO", False, False, True, False), ("P0_Full_TCC_CBF_ResDR", True, True, False, True)]:
+        t3_s, t4_s = [], []
+        for sd in [42, 102, 202]:
+            env.configure_regime(use_resdr=ur, adversarial=False, seed=sd)
+            pol = train_ppo_gpu(env, apply_cbf=uc, robust_cbf=rc, use_lagrangian=ul, n_iters=65, rollout_len=24, seed=sd)
+            env.configure_regime(use_resdr=False, adversarial=False, seed=sd + 1000)
+            e3 = evaluate_policy_rollout(env, pol, apply_cbf=uc, robust_cbf=rc)
+            env_t4.configure_regime(use_resdr=True, adversarial=True, seed=sd + 2000)
+            e4 = evaluate_policy_rollout(env_t4, pol, apply_cbf=uc, robust_cbf=rc)
+            t3_s.append(e3["safe_success_pct"])
+            t4_s.append(e4["safe_success_pct"])
+            print(
+                f"[GATE3 {mn:22s} sd={sd:3d}] T3: safe={e3['safe_success_pct']:5.1f}% (F={e3['iso_force_viol_pct']:4.1f}, p95F={e3['p95_contact_force_N']:4.2f}) | "
+                f"T4: safe={e4['safe_success_pct']:5.1f}% (T={e4['tension_viol_pct']:4.1f}, K={e4['curvature_viol_pct']:4.1f}, F={e4['iso_force_viol_pct']:4.1f}, p95F={e4['p95_contact_force_N']:4.2f})"
+            )
+        print(f"[GATE3 SUMMARY {mn:22s}] T3 mean={np.mean(t3_s):.2f}% | T4 mean={np.mean(t4_s):.2f}%")
+
+
 def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     root = Path(drive_root)
     out_dir = root / "phase3"
@@ -873,8 +898,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v057", phase="Phase_3_SafeRL_v7")
-    hb.update("started", "phase3_v057_init", note="Launching final 10-seed Smooth Coupled ISSf-TCC-CBF Safe RL v7 (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v058", phase="Phase_3_SafeRL_v8")
+    hb.update("started", "phase3_v058_init", note="Launching final 10-seed CBF-Guided Safe RL v8 (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -919,7 +944,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
                     train_sec = 0.0
                 else:
                     ts0 = time.perf_counter()
-                    task_iters = 95 if task == "T2_WholeBodyObjectPush" else 75
+                    task_iters = 75 if task == "T2_WholeBodyObjectPush" else 65
                     pol = train_ppo_gpu(
                         env, apply_cbf=use_cbf, robust_cbf=rob_cbf, use_lagrangian=use_lag,
                         n_iters=task_iters, rollout_len=24, seed=sd,
@@ -1006,7 +1031,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.7",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.8",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,
@@ -1020,7 +1045,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     hb.update("completed", "phase3_done", metrics={"elapsed_sec": report["elapsed_total_sec"], "n_runs": len(all_rows)})
 
     print("=" * 72)
-    print(f"PHASE 3 v0.5.4 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
+    print(f"PHASE 3 v0.5.8 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
     print("=" * 72)
     return report
 
@@ -1031,6 +1056,8 @@ if __name__ == "__main__":
         smoke_test_physics()
     elif "--mini-bench" in sys.argv:
         run_mini_bench()
+    elif "--gate3" in sys.argv:
+        run_t3_3seed_gate()
     else:
         default_root = os.environ.get("PAPER05_DRIVE_ROOT", "/content/Paper05_GPU_TDCR")
         run_phase3(default_root)
