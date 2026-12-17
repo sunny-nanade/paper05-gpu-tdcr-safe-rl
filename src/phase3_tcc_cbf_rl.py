@@ -873,8 +873,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v056", phase="Phase_3_SafeRL_v6")
-    hb.update("started", "phase3_v056_init", note="Launching 10-seed Smooth Coupled ISSf-TCC-CBF Safe RL v6 (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v057", phase="Phase_3_SafeRL_v7")
+    hb.update("started", "phase3_v057_init", note="Launching final 10-seed Smooth Coupled ISSf-TCC-CBF Safe RL v7 (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -919,9 +919,10 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
                     train_sec = 0.0
                 else:
                     ts0 = time.perf_counter()
+                    task_iters = 95 if task == "T2_WholeBodyObjectPush" else 75
                     pol = train_ppo_gpu(
                         env, apply_cbf=use_cbf, robust_cbf=rob_cbf, use_lagrangian=use_lag,
-                        n_iters=75, rollout_len=24, seed=sd,
+                        n_iters=task_iters, rollout_len=24, seed=sd,
                     )
                     train_sec = round(time.perf_counter() - ts0, 2)
 
@@ -1005,7 +1006,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.6",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.7",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,

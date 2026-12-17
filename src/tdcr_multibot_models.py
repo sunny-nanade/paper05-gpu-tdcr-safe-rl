@@ -188,14 +188,14 @@ def build_parametric_tdcr_mjcf(spec: TDCRSpec) -> str:
             f'size="0.008 0.12 {total_len*0.55:.4f}" rgba="0.55 0.55 0.65 0.35" friction="0.4 0.01 0.001"/>'
         )
     elif spec.env_mode == "coiling":
-        # Whole-body contact-rich manipulation: sliding 45g payload cylinder on horizontal workspace table
+        # Whole-body contact-rich manipulation: sliding 36g payload cylinder on horizontal workspace table
         # Table spans x in [0.070, 0.230], top at z=0.201; tall puck spans z in [0.201, 0.265] at x=0.086 (left edge 0.064)
         env_xml = (
             f'    <geom name="work_table" type="box" pos="0.150 0 0.195" '
             f'size="0.080 0.120 0.006" rgba="0.45 0.48 0.55 0.45" friction="0.19 0.005 0.001"/>\n'
             f'    <body name="payload_obj" pos="0.086 0 0.233">\n'
             f'      <freejoint name="payload_free"/>\n'
-            f'      <inertial pos="0 0 0" mass="0.045" diaginertia="1.8e-5 1.8e-5 1.8e-5"/>\n'
+            f'      <inertial pos="0 0 0" mass="0.036" diaginertia="1.5e-5 1.5e-5 1.5e-5"/>\n'
             f'      <geom name="payload_geom" type="cylinder" size="0.022 0.032" '
             f'rgba="0.95 0.75 0.15 1" friction="0.21 0.005 0.001"/>\n'
             f'    </body>'
