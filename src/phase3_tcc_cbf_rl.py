@@ -120,7 +120,7 @@ class GPUWarpTDCREnv:
                 solver="Newton",
                 integrator="implicitfast",
                 dt=0.002,
-                iterations=40,
+                iterations=60,
                 tendon_gear=-16.0,
                 env_mode=env_mode_map[task_name],
             )
@@ -137,6 +137,16 @@ class GPUWarpTDCREnv:
         self.tip_body_id = mujoco.mj_name2id(
             self.mj_model, mujoco.mjtObj.mjOBJ_BODY, f"disk_{spec.n_segments * spec.disks_per_segment}"
         )
+        # Exact body/joint index lookup (100% immune to XML ordering!)
+        n_disks_tot = spec.n_segments * spec.disks_per_segment
+        self.disk_body_ids = torch.tensor(
+            [mujoco.mj_name2id(self.mj_model, mujoco.mjtObj.mjOBJ_BODY, f"disk_{i}") for i in range(1, n_disks_tot + 1)],
+            dtype=torch.long,
+            device=device,
+        )
+        j_start = int(self.mj_model.jnt_qposadr[mujoco.mj_name2id(self.mj_model, mujoco.mjtObj.mjOBJ_JOINT, "bx_1")])
+        self.bend_qpos_start = j_start
+        self.bend_qpos_end = j_start + self.n_bend_dof
 
         # Build ONE GPU Warp model + CUDA Graph per task (reused cleanly across all methods & seeds!)
         self.w_model = mjw.put_model(self.mj_model)
@@ -162,6 +172,7 @@ class GPUWarpTDCREnv:
         self.step_count = torch.zeros(n_envs, dtype=torch.long, device=device)
         self.u_prev = torch.full((n_envs, self.nu), 0.12, dtype=torch.float32, device=device)
         self.u_hyst_z = torch.zeros((n_envs, self.nu), dtype=torch.float32, device=device)
+        self.prev_contact_f = torch.zeros(n_envs, dtype=torch.float32, device=device)
         self.target_pos = torch.zeros((n_envs, 3), dtype=torch.float32, device=device)
 
         self.dr_hyst_gain = torch.zeros((n_envs, 1), dtype=torch.float32, device=device)
@@ -225,6 +236,7 @@ class GPUWarpTDCREnv:
         self.step_count.zero_()
         self.u_prev.fill_(0.12)
         self.u_hyst_z.zero_()
+        self.prev_contact_f.zero_()
         self.ep_viol_tension.zero_()
         self.ep_viol_curv.zero_()
         self.ep_viol_force.zero_()
@@ -238,17 +250,18 @@ class GPUWarpTDCREnv:
     def _read_state(self) -> Dict[str, torch.Tensor]:
         qpos_full = wp.to_torch(self.w_data.qpos)
         qvel_full = wp.to_torch(self.w_data.qvel)
+        q_bend_raw = qpos_full[:, self.bend_qpos_start : self.bend_qpos_end]
         bad_world = (
             torch.isnan(qpos_full).any(dim=-1)
             | torch.isinf(qpos_full).any(dim=-1)
-            | (torch.abs(qpos_full[:, : self.n_bend_dof]) > 3.5).any(dim=-1)
+            | (torch.abs(q_bend_raw) > 3.5).any(dim=-1)
         )
         if bad_world.any():
-            qpos_full[bad_world] = 0.0
+            qpos_full[bad_world, self.bend_qpos_start : self.bend_qpos_end] = 0.0
             qvel_full[bad_world] = 0.0
             self.ep_viol_curv += bad_world.long()
 
-        qpos = torch.nan_to_num(qpos_full[:, : self.n_bend_dof], nan=0.0, posinf=0.55, neginf=-0.55)
+        qpos = torch.nan_to_num(qpos_full[:, self.bend_qpos_start : self.bend_qpos_end], nan=0.0, posinf=0.55, neginf=-0.55)
         site_xpos = torch.nan_to_num(wp.to_torch(self.w_data.site_xpos), nan=0.0, posinf=1.0, neginf=-1.0)
         tip_pos = site_xpos[:, self.tip_site_id, :]  # (N, 3)
 
@@ -261,16 +274,15 @@ class GPUWarpTDCREnv:
         seg_lens = torch.tensor(self.spec.segment_lengths, dtype=torch.float32, device=self.device).view(1, -1)
         seg_kappa = torch.linalg.norm(seg_deflect_xy, dim=-1) / seg_lens  # (N, 3) in 1/m
 
-        # NaN-safe physical distributed whole-body contact normal force (N) across ALL 18 disks
+        # NaN-safe physical distributed whole-body contact normal force (N) across ALL 18 disks (exact body IDs!)
         all_xpos = torch.nan_to_num(wp.to_torch(self.w_data.xpos), nan=0.0, posinf=1.0, neginf=-1.0)
-        n_disks_tot = self.spec.n_segments * self.spec.disks_per_segment
-        disk_xpos = all_xpos[:, 2 : 2 + n_disks_tot, :]
+        disk_xpos = all_xpos[:, self.disk_body_ids, :]
 
         contact_f = torch.zeros(self.n_envs, dtype=torch.float32, device=self.device)
         if self.spec.env_mode in ("fragile_slide", "wall"):
             # Vertical compliant fragile wall inner face at x=0.064; disk_r ~ 0.014 -> contact onset at disk center x=0.048
             pen = torch.clamp(disk_xpos[:, :, 0] - 0.048, min=0.0)
-            contact_f = torch.sum(pen * 580.0, dim=-1)
+            contact_f = torch.sum(pen * 440.0, dim=-1)
         elif self.spec.env_mode == "tunnel":
             # Walls at |x| = 0.087 + two horizontal pillars at (0.042, 0.114) and (-0.038, 0.204)
             pen_w = torch.clamp(torch.abs(disk_xpos[:, :, 0]) - 0.072, min=0.0)
@@ -347,11 +359,20 @@ class GPUWarpTDCREnv:
         u_raw = torch.clamp(torch.nan_to_num(action, nan=0.12), 0.0, 1.0)
 
         cbf_ms = 0.0
+        dt_ctrl = self.spec.dt * self.substeps
+        f_dot = (st_pre["contact_f"] - self.prev_contact_f) / max(dt_ctrl, 1e-4)
+        self.prev_contact_f = st_pre["contact_f"].detach()
         if apply_cbf:
             t_c = time.perf_counter()
             filt = self.cbf_robust if robust_cbf else self.cbf_nominal
             u_cmd, _ = filt.filter_action(
-                u_raw, self.u_prev, st_pre["seg_deflect_xy"], st_pre["seg_kappa"], st_pre["contact_f"], st_pre["push_dir"]
+                u_raw,
+                self.u_prev,
+                st_pre["seg_deflect_xy"],
+                st_pre["seg_kappa"],
+                st_pre["contact_f"],
+                st_pre["push_dir"],
+                contact_force_dot_N_s=f_dot,
             )
             cbf_ms = (time.perf_counter() - t_c) * 1000.0
         else:
@@ -627,19 +648,22 @@ def verify_zero_shot_cpu_mujoco(
             tgt = np.array([0.064, rng.uniform(-0.050, 0.050), rng.uniform(0.250, 0.285)], dtype=np.float32)
 
         u_prev = torch.full((1, m.nu), 0.12, dtype=torch.float32, device=cpu_dev)
+        prev_cf = 0.0
         v_any = False
         min_d, min_obj_d, max_f, max_k = 9.9, 9.9, 0.0, 0.0
+        disk_ids = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"disk_{i}") for i in range(1, n_disks_tot + 1)]
+        j_start = int(m.jnt_qposadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "bx_1")])
 
         for step_i in range(120):
-            q = np.clip(d.qpos[:n_bend], -0.55, 0.55).astype(np.float32)
+            q = np.clip(d.qpos[j_start : j_start + n_bend], -0.55, 0.55).astype(np.float32)
             q_seg = torch.from_numpy(q).view(1, spec.n_segments, spec.disks_per_segment, 2)
             seg_dxy = torch.stack([q_seg[:, :, :, 1].sum(dim=2), -q_seg[:, :, :, 0].sum(dim=2)], dim=-1)
             seg_k = torch.linalg.norm(seg_dxy, dim=-1) / seg_lens
             tip = d.site_xpos[tip_sid].astype(np.float32)
-            disk_x = d.xpos[2 : 2 + n_disks_tot].astype(np.float32)
+            disk_x = d.xpos[disk_ids].astype(np.float32)
 
             if spec.env_mode in ("fragile_slide", "wall"):
-                cf = float(np.sum(np.maximum(disk_x[:, 0] - 0.048, 0.0) * 580.0))
+                cf = float(np.sum(np.maximum(disk_x[:, 0] - 0.048, 0.0) * 440.0))
                 pdir = torch.tensor([[1.0, 0.0]], dtype=torch.float32)
             elif spec.env_mode == "tunnel":
                 pen_w = np.maximum(np.abs(disk_x[:, 0]) - 0.072, 0.0)
@@ -670,8 +694,16 @@ def verify_zero_shot_cpu_mujoco(
             priv = torch.zeros((1, 14), dtype=torch.float32)
             with torch.no_grad():
                 u_raw, _, _, _ = pol_cpu.get_action_and_value(obs, priv, deterministic=True)
+            f_dot_cpu = (cf - prev_cf) / max(spec.dt * 5.0, 1e-4)
+            prev_cf = cf
             u_cmd, _ = cbf_cpu.filter_action(
-                u_raw, u_prev, seg_dxy, seg_k, torch.tensor([cf], dtype=torch.float32), pdir
+                u_raw,
+                u_prev,
+                seg_dxy,
+                seg_k,
+                torch.tensor([cf], dtype=torch.float32),
+                pdir,
+                contact_force_dot_N_s=torch.tensor([f_dot_cpu], dtype=torch.float32),
             )
             u_prev = u_cmd.detach()
             d.ctrl[:] = u_cmd.squeeze(0).numpy()
@@ -679,14 +711,14 @@ def verify_zero_shot_cpu_mujoco(
                 mujoco.mj_step(m, d)
 
             # Post-step invariant checks
-            q2 = np.clip(d.qpos[:n_bend], -0.55, 0.55).astype(np.float32)
+            q2 = np.clip(d.qpos[j_start : j_start + n_bend], -0.55, 0.55).astype(np.float32)
             q2_seg = torch.from_numpy(q2).view(1, spec.n_segments, spec.disks_per_segment, 2)
             dxy2 = torch.stack([q2_seg[:, :, :, 1].sum(dim=2), -q2_seg[:, :, :, 0].sum(dim=2)], dim=-1)
             k2 = float((torch.linalg.norm(dxy2, dim=-1) / seg_lens).max().item())
             tip2 = d.site_xpos[tip_sid].astype(np.float32)
-            dx2 = d.xpos[2 : 2 + n_disks_tot].astype(np.float32)
+            dx2 = d.xpos[disk_ids].astype(np.float32)
             if spec.env_mode in ("fragile_slide", "wall"):
-                cf2 = float(np.sum(np.maximum(dx2[:, 0] - 0.048, 0.0) * 580.0))
+                cf2 = float(np.sum(np.maximum(dx2[:, 0] - 0.048, 0.0) * 440.0))
                 tgt[1] = -0.045 + 0.090 * ((step_i + 1) / 120.0)
             elif spec.env_mode == "tunnel":
                 pen_w = np.maximum(np.abs(dx2[:, 0]) - 0.072, 0.0)
@@ -909,7 +941,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.1",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.2",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,

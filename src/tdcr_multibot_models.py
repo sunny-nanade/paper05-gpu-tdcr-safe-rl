@@ -215,13 +215,13 @@ def build_parametric_tdcr_mjcf(spec: TDCRSpec) -> str:
   <worldbody>
     <light pos="0.35 -0.45 0.70" dir="-0.35 0.45 -0.70"/>
     <geom name="floor" type="plane" size="1 1 0.05" pos="0 0 -0.05" rgba="0.92 0.92 0.94 1"/>
-{env_xml}
     <body name="tdcr_base" pos="0 0 0">
       <geom name="base_plate" type="cylinder" size="0.048 0.004" rgba="0.25 0.25 0.30 1"/>
 {chr(10).join(base_sites)}
 {chr(10).join(spool_bodies)}
 {_build_body(1, '      ')}
     </body>
+{env_xml}
   </worldbody>
   <tendon>
 {chr(10).join(tendons_xml)}
