@@ -1,0 +1,33 @@
+{
+  "verified_from": "Live Colab L4 GPU Phase 1 Run (EXIT=0, elapsed=959.4s, Dec 16-17, 2026)",
+  "gpu": "NVIDIA L4 (23034 MiB, High-RAM, CUDA 13.0, MuJoCo 4.1.0 + MuJoCo Warp 4.1.0)",
+  "study_1d_gpu_scaling": [
+    {"model": "1seg_10disk_wall", "nv": 20, "nu": 4, "ntendon": 4, "nworld": 64, "cpu_1w_sps": 41976.0, "gpu_sps": 228982.5, "speedup_vs_cpu": 5.46, "elapsed_sec": 0.0559, "nan_count": 0},
+    {"model": "1seg_10disk_wall", "nv": 20, "nu": 4, "ntendon": 4, "nworld": 256, "cpu_1w_sps": 41976.0, "gpu_sps": 717715.6, "speedup_vs_cpu": 17.1, "elapsed_sec": 0.0713, "nan_count": 0},
+    {"model": "1seg_10disk_wall", "nv": 20, "nu": 4, "ntendon": 4, "nworld": 512, "cpu_1w_sps": 41976.0, "gpu_sps": 1413071.4, "speedup_vs_cpu": 33.66, "elapsed_sec": 0.0725, "nan_count": 0},
+    {"model": "1seg_10disk_wall", "nv": 20, "nu": 4, "ntendon": 4, "nworld": 1024, "cpu_1w_sps": 41976.0, "gpu_sps": 2564552.0, "speedup_vs_cpu": 61.1, "elapsed_sec": 0.0799, "nan_count": 0},
+    {"model": "1seg_10disk_wall", "nv": 20, "nu": 4, "ntendon": 4, "nworld": 2048, "cpu_1w_sps": 41976.0, "gpu_sps": 4140598.7, "speedup_vs_cpu": 98.64, "elapsed_sec": 0.0989, "nan_count": 0},
+    {"model": "1seg_10disk_wall", "nv": 20, "nu": 4, "ntendon": 4, "nworld": 4096, "cpu_1w_sps": 41976.0, "gpu_sps": 5608201.1, "speedup_vs_cpu": 133.6, "elapsed_sec": 0.1461, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_free", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 1, "cpu_1w_sps": 18855.4, "gpu_sps": 3402.0, "speedup_vs_cpu": 0.18, "elapsed_sec": 0.0588, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_free", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 64, "cpu_1w_sps": 18855.4, "gpu_sps": 174160.6, "speedup_vs_cpu": 9.24, "elapsed_sec": 0.0735, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_free", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 256, "cpu_1w_sps": 18855.4, "gpu_sps": 494873.6, "speedup_vs_cpu": 26.25, "elapsed_sec": 0.1035, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_free", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 512, "cpu_1w_sps": 18855.4, "gpu_sps": 904755.8, "speedup_vs_cpu": 47.98, "elapsed_sec": 0.1132, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_free", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 1024, "cpu_1w_sps": 18855.4, "gpu_sps": 1492199.2, "speedup_vs_cpu": 79.14, "elapsed_sec": 0.1372, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_free", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 2048, "cpu_1w_sps": 18855.4, "gpu_sps": 2078960.9, "speedup_vs_cpu": 110.26, "elapsed_sec": 0.197, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_free", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 4096, "cpu_1w_sps": 18855.4, "gpu_sps": 2406578.7, "speedup_vs_cpu": 127.63, "elapsed_sec": 0.3404, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_tunnel", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 1, "cpu_1w_sps": 16871.9, "gpu_sps": 3385.0, "speedup_vs_cpu": 0.2, "elapsed_sec": 0.0591, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_tunnel", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 64, "cpu_1w_sps": 16871.9, "gpu_sps": 172345.0, "speedup_vs_cpu": 10.21, "elapsed_sec": 0.0743, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_tunnel", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 256, "cpu_1w_sps": 16871.9, "gpu_sps": 493618.4, "speedup_vs_cpu": 29.26, "elapsed_sec": 0.1037, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_tunnel", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 512, "cpu_1w_sps": 16871.9, "gpu_sps": 901673.5, "speedup_vs_cpu": 53.44, "elapsed_sec": 0.1136, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_tunnel", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 1024, "cpu_1w_sps": 16871.9, "gpu_sps": 1482527.2, "speedup_vs_cpu": 87.87, "elapsed_sec": 0.1381, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_tunnel", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 2048, "cpu_1w_sps": 16871.9, "gpu_sps": 2050028.4, "speedup_vs_cpu": 121.51, "elapsed_sec": 0.1998, "nan_count": 0},
+    {"model": "3seg_18disk_9tendon_tunnel", "nv": 36, "nu": 9, "ntendon": 9, "nworld": 4096, "cpu_1w_sps": 16871.9, "gpu_sps": 2371034.8, "speedup_vs_cpu": 140.53, "elapsed_sec": 0.3455, "nan_count": 0},
+    {"model": "3seg_18disk_9spool_v41", "nv": 45, "nu": 9, "ntendon": 9, "nworld": 1, "cpu_1w_sps": 17631.1, "gpu_sps": 3268.0, "speedup_vs_cpu": 0.19, "elapsed_sec": 0.0612, "nan_count": 0},
+    {"model": "3seg_18disk_9spool_v41", "nv": 45, "nu": 9, "ntendon": 9, "nworld": 64, "cpu_1w_sps": 17631.1, "gpu_sps": 179228.5, "speedup_vs_cpu": 10.17, "elapsed_sec": 0.0714, "nan_count": 0},
+    {"model": "3seg_18disk_9spool_v41", "nv": 45, "nu": 9, "ntendon": 9, "nworld": 256, "cpu_1w_sps": 17631.1, "gpu_sps": 671159.1, "speedup_vs_cpu": 38.07, "elapsed_sec": 0.0763, "nan_count": 0},
+    {"model": "3seg_18disk_9spool_v41", "nv": 45, "nu": 9, "ntendon": 9, "nworld": 512, "cpu_1w_sps": 17631.1, "gpu_sps": 1178803.3, "speedup_vs_cpu": 66.86, "elapsed_sec": 0.0869, "nan_count": 0},
+    {"model": "3seg_18disk_9spool_v41", "nv": 45, "nu": 9, "ntendon": 9, "nworld": 1024, "cpu_1w_sps": 17631.1, "gpu_sps": 1846309.4, "speedup_vs_cpu": 104.72, "elapsed_sec": 0.1109, "nan_count": 0},
+    {"model": "3seg_18disk_9spool_v41", "nv": 45, "nu": 9, "ntendon": 9, "nworld": 2048, "cpu_1w_sps": 17631.1, "gpu_sps": 2221741.0, "speedup_vs_cpu": 126.01, "elapsed_sec": 0.1844, "nan_count": 0},
+    {"model": "3seg_18disk_9spool_v41", "nv": 45, "nu": 9, "ntendon": 9, "nworld": 4096, "cpu_1w_sps": 17631.1, "gpu_sps": 2389066.5, "speedup_vs_cpu": 135.5, "elapsed_sec": 0.3429, "nan_count": 0}
+  ]
+}
