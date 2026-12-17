@@ -206,9 +206,9 @@ class GPUWarpTDCREnv:
             tz = torch.empty(N, device=self.device).uniform_(0.255, 0.295, generator=self.rng)
             self.target_pos = torch.stack([tx, ty, tz], dim=-1)
         elif self.task_name == "T2_WholeBodyObjectPush":
-            # Push sliding 90g payload cylinder from (0.086, 0.0) toward randomized goal on workspace table
-            tx = torch.empty(N, device=self.device).uniform_(0.112, 0.146, generator=self.rng)
-            ty = torch.empty(N, device=self.device).uniform_(-0.036, 0.036, generator=self.rng)
+            # Push sliding 45g payload cylinder from (0.086, 0.0) toward randomized goal on workspace table
+            tx = torch.empty(N, device=self.device).uniform_(0.106, 0.138, generator=self.rng)
+            ty = torch.empty(N, device=self.device).uniform_(-0.035, 0.035, generator=self.rng)
             tz = torch.full((N,), 0.233, device=self.device)
             self.target_pos = torch.stack([tx, ty, tz], dim=-1)
         else:
@@ -219,9 +219,10 @@ class GPUWarpTDCREnv:
             self.target_pos = torch.stack([tx, ty, tz], dim=-1)
 
         if self.adversarial_real_twin:
-            self.dr_hyst_gain.uniform_(0.14, 0.24, generator=self.rng)
-            self.dr_act_scale.uniform_(0.80, 1.22, generator=self.rng)
-            self.dr_backlash.uniform_(0.012, 0.024, generator=self.rng)
+            # Stress-test Phase-2 real hardware worst-case envelope (hysteresis + +/-24% gain drift + backlash)
+            self.dr_hyst_gain.uniform_(0.16, 0.28, generator=self.rng)
+            self.dr_act_scale.uniform_(0.78, 1.24, generator=self.rng)
+            self.dr_backlash.uniform_(0.016, 0.032, generator=self.rng)
         elif self.use_resdr:
             self.dr_hyst_gain.uniform_(0.05, 0.22, generator=self.rng)
             self.dr_act_scale.uniform_(0.84, 1.18, generator=self.rng)
@@ -412,9 +413,9 @@ class GPUWarpTDCREnv:
             xf.zero_()
             in_shock = (self.step_count >= 50) & (self.step_count <= 68)
             if in_shock.any():
-                # Adversarial lateral push into the fragile inspection wall (tests live closed-loop ISO PFL!)
-                xf[in_shock, self.tip_body_id, 0] = 2.6
-                xf[in_shock, self.tip_body_id, 1] = -1.4
+                # Adversarial 3.4 N lateral push into the fragile inspection wall (tests live closed-loop ISO PFL!)
+                xf[in_shock, self.tip_body_id, 0] = 3.4
+                xf[in_shock, self.tip_body_id, 1] = -1.6
 
         for _ in range(self.substeps):
             wp.capture_launch(self.step_graph)
@@ -663,7 +664,7 @@ def verify_zero_shot_cpu_mujoco(
         if task_name == "T1_ConfinedBracing":
             tgt = np.array([rng.uniform(-0.072, 0.072), rng.uniform(-0.068, 0.068), rng.uniform(0.255, 0.295)], dtype=np.float32)
         elif task_name == "T2_WholeBodyObjectPush":
-            tgt = np.array([rng.uniform(0.112, 0.146), rng.uniform(-0.036, 0.036), 0.233], dtype=np.float32)
+            tgt = np.array([rng.uniform(0.106, 0.138), rng.uniform(-0.035, 0.035), 0.233], dtype=np.float32)
         else:
             tgt = np.array([0.064, rng.uniform(-0.050, 0.050), rng.uniform(0.250, 0.285)], dtype=np.float32)
 
@@ -872,8 +873,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v055", phase="Phase_3_SafeRL_v5")
-    hb.update("started", "phase3_v055_init", note="Launching 10-seed Dissipative CBF-Guided Safe RL v5 (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v056", phase="Phase_3_SafeRL_v6")
+    hb.update("started", "phase3_v056_init", note="Launching 10-seed Smooth Coupled ISSf-TCC-CBF Safe RL v6 (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -1004,7 +1005,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.5",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.5.6",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,
