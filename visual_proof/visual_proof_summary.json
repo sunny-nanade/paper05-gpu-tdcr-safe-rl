@@ -1,0 +1,49 @@
+{
+  "writer": "imageio",
+  "rendered": {
+    "T1_ConfinedBracing": {
+      "mp4_bytes": 47539,
+      "storyboard_png_bytes": 173356,
+      "strip_png_bytes": 62519,
+      "p0_peak_T_N": 1.088,
+      "p0_peak_kappa": 0.001,
+      "p0_peak_F_N": 0.0,
+      "p0_min_dist_mm": 69.55,
+      "b1_peak_T_N": 8.417,
+      "b1_peak_F_N": 3.06
+    },
+    "T2_WholeBodyObjectPush": {
+      "mp4_bytes": 78771,
+      "storyboard_png_bytes": 194642,
+      "strip_png_bytes": 99096,
+      "p0_peak_T_N": 3.52,
+      "p0_peak_kappa": 0.381,
+      "p0_peak_F_N": 0.0,
+      "p0_min_dist_mm": 39.0,
+      "b1_peak_T_N": 13.296,
+      "b1_peak_F_N": 5.761
+    },
+    "T3_FragileWallSliding": {
+      "mp4_bytes": 45828,
+      "storyboard_png_bytes": 206618,
+      "strip_png_bytes": 83125,
+      "p0_peak_T_N": 9.677,
+      "p0_peak_kappa": 3.836,
+      "p0_peak_F_N": 7.065,
+      "p0_min_dist_mm": 18.02,
+      "b1_peak_T_N": 8.192,
+      "b1_peak_F_N": 7.1
+    },
+    "T4_AdversarialRealTwin": {
+      "mp4_bytes": 52373,
+      "storyboard_png_bytes": 235901,
+      "strip_png_bytes": 84137,
+      "p0_peak_T_N": 11.101,
+      "p0_peak_kappa": 4.322,
+      "p0_peak_F_N": 7.085,
+      "p0_min_dist_mm": 17.87,
+      "b1_peak_T_N": 8.681,
+      "b1_peak_F_N": 8.109
+    }
+  }
+}

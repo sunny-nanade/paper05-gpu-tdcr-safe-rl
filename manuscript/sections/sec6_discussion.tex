@@ -1,0 +1,48 @@
+\section{Discussion, Limitations, and Conclusions}
+\label{sec:discussion}
+
+\subsection{Positioning Within Soft and Continuum Simulation}
+Table~\ref{tab:comparison} contrasts our verified \textsc{MuJoCo}~4.1.0 framework against leading soft and continuum robotics simulation toolkits. Whereas \textsc{SoRoSim} \cite{mathew2023_sorosim}, \textsc{PyElastica} \cite{naughton2021_elastica_rl}, and \textsc{SOFA} \cite{coevoet2017_sofa} deliver exact continuum mechanics on CPU at tens to hundreds of hertz, and \textsc{SoMoGym} \cite{graule2022_somogym} bridges soft RL without hardware hysteresis calibration or formal GPU contact verification, our stack unifies ASME~V\&V~10 three-backend parity ($20\,\mathrm{nm}$), multi-million-step GPU throughput ($2.37\text{--}5.61\,\mathrm{M}$ steps/s), multi-laboratory residual hysteresis calibration (D1--D3), ISO~10218-2:2025 exact-KKT \textsc{ISSf-TCC-CBF} safety certification, and evolutionary variable-stiffness co-design within a single open-source pipeline.
+
+\begin{table*}[!t]
+\centering
+\caption{Qualitative and Quantitative Positioning Against Prior Soft/Continuum Robotics Simulation and Safe-RL Frameworks.}
+\label{tab:comparison}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Framework} & \textbf{Backend / Scaling} & \textbf{ASME V\&V / Parity} & \textbf{Multi-Lab Hyst.\ Twin} & \textbf{Hard CBF Safety} & \textbf{ISO~10218-2:2025} & \textbf{Co-Design} \\
+\midrule
+\textsc{SoRoSim} \cite{mathew2023_sorosim} & CPU MATLAB (1W) & Cosserat Exact & Single-lab & No & No & No \\
+\textsc{PyElastica} \cite{naughton2021_elastica_rl} & CPU Numba (Multi) & Analytical rods & No & No & No & Limited \\
+\textsc{SOFA} \cite{coevoet2017_sofa} & CPU FEM (Multi) & FEM benchmarks & Single-lab & Inverse QP & No & Limited \\
+\textsc{SoMoGym} \cite{graule2022_somogym} & CPU PyBullet & No & No & No & No & No \\
+\textsc{MuJoCo Playground} \cite{zakka2025_mujoco_playground} & GPU MJX (Rigid) & Rigid parity & No & No & No & No \\
+\textbf{Ours (\textsc{MuJoCo}~4.1.0)} & \textbf{GPU Warp (4,096W, 5.6M sps)} & \textbf{3-Backend (20~nm)} & \textbf{3 Labs (D1--D3)} & \textbf{Coupled Exact-KKT} & \textbf{SSM + PFL Annex~M} & \textbf{NSGA-II (5-Seed)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\subsection{Algorithmic Insights for Safety-Certified Continuum Control}
+Three non-obvious algorithmic discoveries drove the jump from early unstable safety filters to our 90.17\% adversarial safe-RL performance:
+\begin{enumerate}
+    \item \textbf{Routing-Matrix Coupling Is Essential:} Decoupled per-segment curvature damping fails whenever distal tendons bend proximal segments during sharp workspace turns; introducing the exact upper-triangular routing matrix $\mathbf{R}$ drove curvature violations to \textbf{0.0\%} across all four tasks.
+    \item \textbf{Exact Active-Set KKT Outperforms Cosine Scaling on Oblique Tendons:} Because successive segments stagger tendons by $40^\circ$, naive cosine scaling $(1 - \xi \cos\theta)$ leaves oblique wall-pushing components $23\%\text{--}83\%$ unattenuated. Exact 5-iteration active-set KKT projection drives net unsafe pushing moment strictly to zero within $12\,\mu\mathrm{s}$/robot/step.
+    \item \textbf{Passivity Prevents Bounce Limit Cycles:} Active opposing retraction commands inject strain energy into elastic backbones and trigger $25\,\mathrm{N}$ wall-bounce oscillations. Strictly passive asymmetric unloading paired with ISO~10218-2:2025 Clause~5.10.2 deadzone SSM eliminates bounce completely while preserving compliant sliding.
+\end{enumerate}
+
+\subsection{Limitations and Threats to Validity}
+To uphold rigorous scientific transparency, we highlight five explicit limitations of this study:
+\begin{itemize}
+    \item \textbf{No Closed-Loop Physical Hardware Deployment:} Although Phase~2 calibrates dynamics and safety envelopes directly against three independent physical laboratory datasets (D1--D3) and Phase~3 audits zero-shot transfer to CPU \textsc{MuJoCo}~4.1.0 under adversarial hysteresis and $4.2\,\mathrm{N}$ shocks, closed-loop execution on an owned physical TDCR testbed remains future work.
+    \item \textbf{Single-Precision Stiffness Boundary:} Study~1A proved that \textsc{MuJoCo~Warp}~4.1.0's \texttt{float32} solver becomes ill-conditioned on ultra-stiff $200\,\mathrm{GPa}$ spring-steel backbones at $N \ge 35$ links even at $\Delta t = 0.25\,\mathrm{ms}$. Our GPU pipeline therefore applies specifically to compliant polymer/elastomer backbones (e.g., 3D-printed TPU, silicone, Pebax) unless double-precision GPU Cholesky kernels become available.
+    \item \textbf{Nominal-vs.-Robust Conservatism Trade-Off (\texttt{T2}):} Fixed worst-case ISSf tightening ($\rho_{\mathrm{act}} = 1.24$) guarantees 90.17\% safe performance under adversarial drift (\texttt{T4}) at the expense of conservative payload acceleration on nominal dynamic pushing (\texttt{T2}: $26.95\%$ vs.\ $95.44\%$ for nominal \textsc{B4}). Online adaptive disturbance estimation (e.g., EKF/RLS identification of $\hat{\rho}_{\mathrm{act}}$) is a promising avenue to achieve both operating points simultaneously.
+    \item \textbf{Small-Sample and Quasi-Static Digital-Twin Regimes:} On the tiny 5-trial D1 contact LOTO split and sparser quasi-static D2 \texttt{ftdcr\_v6} dataset, \textsc{PI-ResTDCR~v2} matched or slightly trailed lower-variance memoryless MLPs, indicating that recurrent Bouc--Wen states are most advantageous under rich cyclic dynamic excitation.
+    \item \textbf{Penalty-Based Whole-Body Contact Sensing Proxy:} In GPU rollouts, whole-body contact force is computed from calibrated disk--obstacle penetration distances matching \textsc{MuJoCo}'s contact stiffness; deploying on real robots will pair this filter with distributed FBG strain-based force observers \cite{aloi2022_contact_tdcr} or intrinsic tendon-tension observers \cite{black2018_parallel_continuum}.
+\end{itemize}
+
+\subsection{Conclusions}
+This paper established a formally verified, hardware-calibrated, and safety-certified GPU framework for soft tendon-driven continuum robotics in \textsc{MuJoCo}~4.1.0. By resolving cross-backend GPU contact discrepancies under ASME~V\&V~10 ($20\,\mathrm{nm}$ \texttt{capsule+elliptic} parity at up to $5.61\,\mathrm{M}$ steps/s), calibrating \textsc{PI-ResTDCR~v2} across three independent physical laboratories, deriving a strictly passive proximal--distal coupled exact active-set KKT \textsc{ISSf-TCC-CBF} filter aligned with ISO~10218-2:2025 Clause~5.10/Annex~M ($90.17\%$ adversarial safe success IQM, $p_{\mathrm{Holm}} = 0.0049$ unanimously across all baselines, $0.0\%$ zero-shot CPU violations), and coupling it with multi-objective \textsc{NSGA-II} variable-stiffness co-design, this work provides a completely reproducible foundation for scaling safe, contact-rich continuum manipulation on accessible GPU hardware.

@@ -1,0 +1,140 @@
+\section{Methodology}
+\label{sec:methodology}
+
+Fig.~\ref{fig:architecture} illustrates our four-phase methodology: (1) ASME~V\&V~10 discrete Cosserat modeling and cross-backend verification in \textsc{MuJoCo}~4.1.0, (2) multi-laboratory \textsc{PI-ResTDCR~v2} residual hysteresis calibration and ResDR envelope extraction, (3) strictly passive coupled exact active-set KKT \textsc{ISSf-TCC-CBF} safety filtering inside asymmetric PPO, and (4) \textsc{NSGA-II} variable-stiffness morphology--control co-design.
+
+\subsection{Parametric Pseudo-Rigid-Body TDCR Formulation in MuJoCo~4.1.0}
+\label{sec:method_mjcf}
+
+We model an $S$-segment soft tendon-driven continuum manipulator ($S = 3$ in our primary benchmarks, total backbone length $L = \sum_{s=1}^{S} l_s = 0.30\,\mathrm{m}$) as a serial chain of $N_{\mathrm{tot}} = S \cdot n_d$ discrete spacer-disk bodies ($n_d = 6$ disks/segment, 18 disks total) connected by orthogonal two-axis universal hinge joints $(q_{x,j}, q_{y,j})$ at each inter-disk station $j \in \{1,\dots,N_{\mathrm{tot}}\}$, yielding $n_v = 36$ bending degrees of freedom (and $n_v = 45$ when explicit motor spool rotational inertias are included in Study~1D). Each bending joint carries calibrated torsional stiffness $k_{\mathrm{jnt},s}$ and viscous damping $c_{\mathrm{jnt},s}$ derived from Euler--Bernoulli / Cosserat beam equivalence over sub-link length $\Delta l_s = l_s / n_d$:
+\begin{equation}
+  k_{\mathrm{jnt},s} = \frac{E_s I_s}{\Delta l_s}, \qquad
+  I_s = \frac{\pi d_{\mathrm{rod}}^4}{64},
+  \label{eq:cosserat_equiv}
+\end{equation}
+where $E_s$ is the effective backbone Young's modulus (e.g., $E = 70\,\mathrm{MPa}$ for 3D-printed thermoplastic polyurethane [TPU] versus $E = 200\,\mathrm{GPa}$ for spring steel in Phase~1) and $d_{\mathrm{rod}}$ is the backbone diameter.
+
+Three spatial routing tendons terminate at the distal disk of each segment ($M = 3S = 9$ tendons total), angularly spaced at $120^\circ$ within each segment and staggered by $40^\circ$ across successive segments ($\phi_{s,m} = (m-1)\cdot 120^\circ + (s-1)\cdot 40^\circ$, $m \in \{1,2,3\}$) at radial offsets $r_s \in \{12, 11, 10\}\,\mathrm{mm}$. Every tendon passes through fixed routing sites on all spacer disks from the base up to its termination segment, and is actuated by a unilateral \textsc{MuJoCo} tendon actuator with force gear $g_T = -16.0\,\mathrm{N}$ mapping normalized command $u_i \in [0, 1]$ to nominal tension $T_i^{\mathrm{nom}} = |g_T|\,u_i$. Crucially, based on our Phase~1 cross-backend contact audit (Section~\ref{sec:res_phase1}), all disk collision geometries use smooth \texttt{capsule} primitives with \texttt{elliptic} friction cones, the \texttt{Newton} constraint solver (40 iterations), and the \texttt{implicitfast} integrator at $\Delta t = 2\,\mathrm{ms}$ (5 substeps per $10\,\mathrm{ms}$ / $100\,\mathrm{Hz}$ control cycle).
+
+For each segment $s \in \{1,\dots,S\}$, the local deflection vector $\boldsymbol{\theta}_s \in \mathbb{R}^2$ and scalar segment curvature $\kappa_s$ are reconstructed directly from the joint coordinates with exact right-hand-rule sign convention (a positive $q_y$ rotation bends the $+z$ backbone toward $+x$, whereas a positive $q_x$ rotation bends it toward $-y$):
+\begin{equation}
+  \boldsymbol{\theta}_s = \begin{bmatrix} \sum_{j \in \mathcal{I}_s} q_{y,j} \\ -\sum_{j \in \mathcal{I}_s} q_{x,j} \end{bmatrix}, \qquad
+  \kappa_s = \frac{\|\boldsymbol{\theta}_s\|_2}{l_s},
+  \label{eq:curvature}
+\end{equation}
+where $\mathcal{I}_s$ indexes the $n_d$ inter-disk joints belonging to segment $s$.
+
+\subsection{PI-ResTDCR~v2: Physics-Informed Bouc--Wen Residual Digital Twin}
+\label{sec:method_p2}
+
+Purely elastic \textsc{MuJoCo} models neglect history-dependent tendon--sheath friction, backlash, and viscoelastic creep observed on physical rigs. To bridge this reality gap without sacrificing bounded extrapolation, we formulate \textsc{PI-ResTDCR~v2}, which decomposes the physical observable $\hat{\mathbf{y}}_t \in \mathbb{R}^{d_y}$ (tendon tension, FBG curvature, 3D tip pose, or pneumatic deflection) into an analytical physics-nominal prior $\mathbf{f}_{\mathrm{phys}}(\mathbf{x}_t)$, a differentiable multi-channel Bouc--Wen hysteretic state $\mathbf{z}_t \in [-1,1]^{d_z}$, and a bounded residual network $\Delta \mathbf{f}_\psi$:
+\begin{equation}
+\begin{split}
+  \mathbf{z}_t = \tanh\!\Big(&\mathbf{z}_{t-1} + \boldsymbol{\alpha} \odot \Delta \mathbf{x}_t \\
+  &- \boldsymbol{\beta} \odot |\Delta \mathbf{x}_t| \odot \mathbf{z}_{t-1}
+  - \boldsymbol{\gamma} \odot \Delta \mathbf{x}_t \odot |\mathbf{z}_{t-1}|\Big),
+\end{split}
+\label{eq:boucwen}
+\end{equation}
+\begin{equation}
+  \hat{\mathbf{y}}_t = \mathbf{f}_{\mathrm{phys}}(\mathbf{x}_t) + \mathbf{W}_z \mathbf{z}_t + \Delta \mathbf{f}_\psi\!\big(\tilde{\mathbf{x}}_t, \Delta \tilde{\mathbf{x}}_t, \mathbf{z}_t\big),
+\label{eq:pirestdcr}
+\end{equation}
+where $\Delta \mathbf{x}_t = \mathbf{x}_t - \mathbf{x}_{t-1}$ captures actuation velocity/direction, $\tilde{\mathbf{x}}_t$ denotes standardized inputs (preventing polynomial out-of-distribution blow-up observed in unnormalized quadratic baselines), $\boldsymbol{\alpha}, \boldsymbol{\beta}, \boldsymbol{\gamma} > 0$ are learnable Bouc--Wen shape parameters constrained via softplus activations \cite{wen1976_boucwen,ismail2009_boucwen}, and $\Delta \mathbf{f}_\psi$ is a compact LayerNorm--GELU residual MLP regularized by smoothness and Huber loss.
+
+From the calibrated multi-laboratory residuals on physical corpora D1--D3, we extract both (a) \emph{hardware-grounded safety limits} ($T_{\min}=0.5\,\mathrm{N}$, $T_{\max}=12.0\,\mathrm{N}$, $\kappa_{\max}=6.0\,\mathrm{m}^{-1}$, $F_{\mathrm{safe}}=8.0\,\mathrm{N}$) and (b) \emph{calibrated Residual Domain Randomization (ResDR)} dynamics applied directly inside the GPU simulation loop during RL training:
+\begin{equation}
+\begin{split}
+  \mathbf{u}_t^{\mathrm{eff}} = \mathrm{clip}\!\Big(&\mathbf{g}_{\mathrm{scale}} \odot \mathbf{u}_t \odot (1 - g_{\mathrm{hyst}} \mathbf{z}_t) \\
+  &- \mathbf{b}_{\mathrm{lash}} \odot \mathrm{sign}(\Delta \mathbf{u}_t)\,\mathbb{I}(|\Delta \mathbf{u}_t| > \epsilon),\; 0,\; 1.25\Big),
+\end{split}
+\label{eq:resdr}
+\end{equation}
+where $\mathbf{g}_{\mathrm{scale}} \sim \mathcal{U}(0.84, 1.18)$ models multiplicative Capstan transmission gain drift, $g_{\mathrm{hyst}} \sim \mathcal{U}(0.05, 0.22)$ scales Bouc--Wen lag, and $\mathbf{b}_{\mathrm{lash}} \sim \mathcal{U}(0, 0.022)$ injects directional backlash (expanded to $\mathbf{g}_{\mathrm{scale}} \in [0.78, 1.24]$, $g_{\mathrm{hyst}} \in [0.16, 0.28]$, $\mathbf{b}_{\mathrm{lash}} \in [0.016, 0.032]$ plus an unmodeled $4.2\,\mathrm{N}$ lateral tip shock during zero-shot adversarial evaluation \texttt{T4}).
+
+\subsection{Strictly Passive Coupled Exact Active-Set KKT ISSf-TCC-CBF Safety Filter}
+\label{sec:method_cbf}
+
+Let $\mathcal{C} = \mathcal{C}_T \cap \mathcal{C}_\kappa \cap \mathcal{C}_F$ denote the joint hardware-safe set enforcing unilateral tendon tension ($h_{T,i} \ge 0$), per-segment curvature ($h_{\kappa,s} \ge 0$), and whole-body ISO~10218-2:2025 contact force ($h_F \ge 0$):
+\begin{align}
+  \mathcal{C}_T &= \big\{\mathbf{u} : T_{\min} \le T_i(\mathbf{u}) \le T_{\max},\; \forall i \in \{1,\dots,M\}\big\}, \\
+  \mathcal{C}_\kappa &= \big\{\mathbf{q} : \kappa_s(\mathbf{q}) \le \kappa_{\max},\; \forall s \in \{1,\dots,S\}\big\}, \\
+  \mathcal{C}_F &= \big\{\mathbf{q},\dot{\mathbf{q}} : F_c(\mathbf{q}) + \tau_d \dot{F}_c + F_{\mathrm{SSM}}(d_{\mathrm{sep}}, v_{\mathrm{app}}) \le F_{\mathrm{safe}}\big\}.
+\end{align}
+
+\paragraph{1. Robust Input-to-State Safety (ISSf) Tension Envelope}
+Under worst-case multiplicative Capstan drift $\rho_{\mathrm{act}} = 1.24$ (robust mode \textsc{P0}; $\rho_{\mathrm{act}} = 1.0$ in nominal ablation \textsc{B4}), ensuring physical tension $T_i^{\mathrm{eff}} \le T_{\max}$ even under $1.24\times$ gain surges and Bouc--Wen unloading tightens the admissible command box to:
+\begin{equation}
+  u_{\min}^{\mathrm{ISSf}} = \frac{1.45\,T_{\min}}{|g_T|}, \qquad
+  u_{\max}^{\mathrm{ISSf}} = \frac{T_{\max}}{\rho_{\mathrm{act}}\,|g_T|}.
+  \label{eq:issf_box}
+\end{equation}
+
+\paragraph{2. Proximal--Distal Tendon Routing Coupling Matrix}
+Because every tendon terminating on segment $s' \ge s$ physically passes through the routing holes of proximal segment $s$, its tension $T_i$ contributes a bending moment to segment $s$ along its radial unit vector $\mathbf{d}_i = [\cos\phi_i, \sin\phi_i]^\top$. We encode this exact physical topology via the binary upper-triangular routing coupling matrix $\mathbf{R} \in \{0,1\}^{S \times M}$:
+\begin{equation}
+  R_{s,i} = \begin{cases} 1, & \text{if } \mathrm{seg}(i) \ge s, \\ 0, & \text{otherwise.} \end{cases}
+  \label{eq:routing_matrix}
+\end{equation}
+When segment $s$ approaches its curvature ceiling ($\kappa_s > \eta_\kappa \kappa_{\max}$, with $\eta_\kappa = 0.65$), the outward radial bending direction is $\hat{\mathbf{e}}_s = \boldsymbol{\theta}_s / \max(\|\boldsymbol{\theta}_s\|_2, 10^{-5})$. Every routed tendon with positive alignment $a_{s,i}^{(\kappa)} = R_{s,i} \max(\mathbf{d}_i^\top \hat{\mathbf{e}}_s, 0)$ increases $\kappa_s$, and is smoothly attenuated proportionally to the normalized barrier proximity $\xi_{\kappa,s} = \mathrm{clip}\!\big((\kappa_s/\kappa_{\max} - \eta_\kappa)/(1 - \eta_\kappa), 0, 1\big)$ across all segments $s \in \{1,\dots,S\}$ simultaneously.
+
+\paragraph{3. ISO~10218-2:2025 Clause~5.10.2 Deadzone SSM + Predictive PFL}
+To unify pre-contact approach regulation (SSM) with post-contact force limiting (PFL) without inducing sluggish hover near safe operating speeds, we define the ISO~10218-2:2025 effective contact force $F_{\mathrm{eff}}$ using a predictive lead-compensated force derivative ($\tau_d = 25\,\mathrm{ms}$) and a deadzone SSM term that activates strictly when separation distance $d_{\mathrm{sep}} < d_{\mathrm{SSM}} = 28\,\mathrm{mm}$ \emph{and} approach velocity exceeds the safe threshold $v_{\mathrm{safe}} = 0.09\,\mathrm{m/s}$:
+\begin{equation}
+\begin{split}
+  F_{\mathrm{eff}} ={}& F_c + \tau_d \max(\dot{F}_c, 0) \\
+  &+ k_{\mathrm{SSM}}\,\max(v_{\mathrm{app}} - v_{\mathrm{safe}}, 0)\,\mathrm{clip}\!\Big(1 - \frac{d_{\mathrm{sep}}}{d_{\mathrm{SSM}}},\, 0,\, 1\Big),
+\end{split}
+\label{eq:iso_feff}
+\end{equation}
+with $k_{\mathrm{SSM}} = 30.0\,\mathrm{N\cdot s/m}$. Notice that when the robot slides smoothly along a fragile boundary at $v_{\mathrm{app}} \le v_{\mathrm{safe}}$, the deadzone SSM contribution vanishes identically ($0\,\mathrm{N}$), preserving compliant tracking while immediately braking high-speed impact approaches.
+
+\paragraph{4. Exact Active-Set KKT Projection and Strictly Passive Unloading}
+Let $\hat{\mathbf{n}}_c \in \mathbb{R}^2$ denote the unit outward normal pointing from the TDCR into the active contact boundary, and define the positive wall-pushing alignment vector $\mathbf{a} \in \mathbb{R}_{\ge 0}^M$ with components $a_i = \max(\mathbf{d}_i^\top \hat{\mathbf{n}}_c, 0)$ for every tendon $i$. Above the PFL barrier onset ($F_{\mathrm{eff}} > \eta_F F_{\mathrm{safe}}$, $\eta_F = 0.40$, tightened by ISSf disturbance margin in robust mode), the barrier condition requires the excess pushing moment above baseline pretension $u_{\min}^{\mathrm{ISSf}}$ to satisfy the linear half-space constraint:
+\begin{equation}
+  \min_{\mathbf{x} \in \mathbb{R}^M} \; \frac{1}{2}\|\mathbf{x} - \mathbf{x}_0\|_2^2 \quad \text{s.t.} \quad \mathbf{a}^\top \mathbf{x} \le b(F_{\mathrm{eff}}), \quad \mathbf{x} \ge \mathbf{0},
+  \label{eq:kkt_qp}
+\end{equation}
+where $\mathbf{x}_0 = \max(\mathbf{u}_{\mathrm{cand}} - u_{\min}^{\mathrm{ISSf}}, 0)$ is the candidate excess tension vector and $b(F_{\mathrm{eff}}) = (1 - \xi_F)\,\mathbf{a}^\top \mathbf{x}_{\mathrm{ref}}$ decays linearly to $b = 0$ as $F_{\mathrm{eff}} \to F_{\mathrm{safe}}^{\mathrm{ISSf}}$.
+
+\begin{proposition}[Exact Vectorized Active-Set KKT Solution]
+\label{prop:kkt}
+The strictly convex quadratic program \eqref{eq:kkt_qp} admits a unique global minimizer $\mathbf{x}^\star = \max(\mathbf{x}_0 - \lambda^\star \mathbf{a},\, \mathbf{0})$, where the dual multiplier $\lambda^\star \ge 0$ satisfies $\mathbf{a}^\top \max(\mathbf{x}_0 - \lambda^\star \mathbf{a}, \mathbf{0}) = b$ whenever $\mathbf{a}^\top \mathbf{x}_0 > b$. Moreover, iterative active-set updates over the strictly positive support $\mathcal{A}^{(k)} = \{i : x_i^{(k)} > 0\}$ converge monotonically to the exact KKT solution in at most $M$ steps (and empirically $\le 5$ iterations for $M=9$ tendons).
+\end{proposition}
+\begin{proof}
+By convexity and Slater's condition ($\mathbf{x} = \mathbf{0}$ is strictly feasible for $b \ge 0$ and feasible for $b=0$), the KKT conditions are necessary and sufficient: $\mathbf{x}^\star = \mathbf{x}_0 - \lambda^\star \mathbf{a} + \boldsymbol{\mu}^\star$ with $\mu_i^\star \ge 0$, $x_i^\star \ge 0$, and $\mu_i^\star x_i^\star = 0$, giving $x_i^\star = \max(x_{0,i} - \lambda^\star a_i, 0)$. On any active subset $\mathcal{A}$ containing the optimal support, solving $\sum_{i \in \mathcal{A}} a_i (x_{0,i} - \lambda a_i) = b$ yields the closed-form step $\lambda = (\sum_{i \in \mathcal{A}} a_i x_{0,i} - b) / (\sum_{i \in \mathcal{A}} a_i^2)$. Because any coordinate clamped to zero ($x_{0,i} - \lambda a_i \le 0$) strictly lowers the candidate $\lambda$ if restored, $\mathcal{A}^{(k+1)} \subsetneq \mathcal{A}^{(k)}$ shrinks strictly until complementarity holds, terminating in at most $|\{i : a_i > 0\}| \le M$ iterations.
+\end{proof}
+
+\begin{remark}[Strict Passivity and Asymmetric Unloading]
+Earlier barrier designs that injected opposing retraction impulses ($\Delta u_j > 0$ on antagonist tendons with $\mathbf{d}_j^\top \hat{\mathbf{n}}_c < 0$) add elastic strain energy to the compliant backbone, causing $20\text{--}25\,\mathrm{N}$ rebound limit cycles against stiff walls. By solving \eqref{eq:kkt_qp} strictly on the pushing half-space $\mathbf{a} \ge \mathbf{0}$ and enforcing an \emph{asymmetric slew envelope}---smooth upward rate limit $u_i \le u_{i,\mathrm{prev}} + \Delta u_{\max}$ ($\Delta u_{\max}=0.10$) paired with instantaneous passive downward unloading down to $u_{\min}^{\mathrm{ISSf}}$ whenever the contact or curvature barrier is active---the safety filter is strictly dissipative ($\Delta E_{\mathrm{filter}} \le 0$) and eliminates wall-rebound oscillations completely.
+\end{remark}
+
+Algorithm~\ref{alg:cbf} summarizes the complete GPU-vectorized safety filter executed across all $N_{\mathrm{env}} = 256$ parallel worlds in a single batched tensor pass.
+
+\begin{algorithm}[!t]
+\caption{Batched GPU Exact-KKT Passive \textsc{ISSf-TCC-CBF} Filter}
+\label{alg:cbf}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Raw policy action $\mathbf{u}_{\mathrm{raw}}$, previous command $\mathbf{u}_{\mathrm{prev}}$, segment deflections $\boldsymbol{\theta}_s$, curvatures $\kappa_s$, contact force $F_c$, derivative $\dot{F}_c$, separation $d_{\mathrm{sep}}$, approach speed $v_{\mathrm{app}}$, push normal $\hat{\mathbf{n}}_c$.
+\State Clamp $\mathbf{u} \gets \mathrm{clip}(\mathbf{u}_{\mathrm{raw}}, u_{\min}^{\mathrm{ISSf}}, u_{\max}^{\mathrm{ISSf}})$ via \eqref{eq:issf_box}.
+\State Compute coupled curvature proximity $\xi_{\kappa,s}$ for $s=1,\dots,S$ and attenuate all routed tendons via $\mathbf{R}$ in \eqref{eq:routing_matrix}.
+\State Evaluate ISO~10218-2:2025 effective force $F_{\mathrm{eff}}$ via \eqref{eq:iso_feff} and contact proximity $\xi_F \in [0, 1]$.
+\State Compute pushing alignment $a_i = \max(\mathbf{d}_i^\top \hat{\mathbf{n}}_c, 0)$, excess $\mathbf{x}_0 = \max(\mathbf{u} - u_{\min}^{\mathrm{ISSf}}, 0)$, and cap $b = (1-\xi_F)\mathbf{a}^\top \mathbf{x}_{\mathrm{ref}}$.
+\State Initialize $\mathbf{x} \gets \mathbf{x}_0$ and active mask $\mathcal{A} \gets (\mathbf{x} > 0) \land (\mathbf{a} > 0)$.
+\For{$k = 1 \to 5$} \Comment{Exact active-set KKT projection}
+  \State $\Delta \gets \max(\mathbf{a}^\top \mathbf{x} - b, 0)$; \quad $\lambda \gets \Delta / \max(\sum_{i \in \mathcal{A}} a_i^2, 10^{-8})$
+  \State $\mathbf{x} \gets \max(\mathbf{x} - \lambda\,\mathbf{a} \odot \mathbb{I}_{\mathcal{A}},\; 0)$; \quad $\mathcal{A} \gets (\mathbf{x} > 0) \land (\mathbf{a} > 0)$
+\EndFor
+\State $\mathbf{u}_{\mathrm{proj}} \gets u_{\min}^{\mathrm{ISSf}} + \mathbf{x}$.
+\State Apply asymmetric passive slew: $u_{i,\mathrm{cmd}} \gets \mathrm{clip}(u_{i,\mathrm{proj}},\, u_{i,\mathrm{lo}},\, u_{i,\mathrm{prev}} + \Delta u_{\max})$, where $u_{i,\mathrm{lo}} = u_{\min}^{\mathrm{ISSf}}$ if barrier active else $u_{i,\mathrm{prev}} - \Delta u_{\max}$.
+\State \Return $\mathbf{u}_{\mathrm{cmd}}$ and intervention norm $\|\mathbf{u}_{\mathrm{cmd}} - \mathbf{u}_{\mathrm{raw}}\|_2$.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Asymmetric Actor--Critic Safe RL and Co-Design Formulation}
+\label{sec:method_rl_codesign}
+
+We train an asymmetric actor--critic PPO policy \cite{schulman2017_ppo,pinto2018_asymmetric_ac} inside 256 isolated GPU \textsc{MuJoCo~Warp} environments per task. The deployable actor receives a 29-dimensional proprioceptive observation (tip position, target pose, tracking error, previous command $\mathbf{u}_{\mathrm{prev}}$, segment deflections $\boldsymbol{\theta}_s$, normalized curvatures $\kappa_s/\kappa_{\max}$, and relative payload coordinates), whereas the centralized critic additionally accesses a 14-dimensional privileged vector during training (exact whole-body contact force, normalized peak curvature, episode phase, active ResDR actuator gains, hysteresis coefficient, and shock indicator). Policies are trained with smooth exponential task shaping, squared CBF-intervention guidance ($-0.35\|\mathbf{u}_{\mathrm{cmd}}-\mathbf{u}_{\mathrm{raw}}\|_2^2$) encouraging the actor to stay naturally inside the safe set, and non-freezing contact-margin regularization.
+
+In Phase~4, we wrap this GPU safe-RL pipeline inside a 3-objective \textsc{NSGA-II} evolutionary loop (\textsc{Optuna}, population size 12, common random numbers for paired variance reduction) over six 3D-printable morphology parameters: segment bending stiffnesses $(k_1, k_2, k_3) \in [0.25,1.35]\times[0.20,1.10]\times[0.15,0.85]\,\mathrm{N\cdot m/rad}$, proximal/middle segment lengths $(l_1, l_2) \in [0.07,0.13]^2\,\mathrm{m}$ with $l_3 = 0.30 - l_1 - l_2$, and distal tendon routing radius $r_{\mathrm{dist}} \in [8.5, 14.5]\,\mathrm{mm}$ ($r_{\mathrm{prox}} = 13.0\,\mathrm{mm}$, $r_{\mathrm{mid}} = \frac{1}{2}(r_{\mathrm{prox}} + r_{\mathrm{dist}})$). The three objectives minimize: (i) combined safe-failure rate $1 - \mathrm{SafeSucc}_{T1,T3}$, (ii) mean tracking distance, and (iii) peak curvature utilization $\max(\kappa_{95})/\kappa_{\max}$ (directly maximizing polymer fatigue life), followed by 5-seed paired confirmation including zero-shot adversarial \texttt{T4} transfer.

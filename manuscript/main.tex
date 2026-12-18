@@ -1,0 +1,143 @@
+\documentclass[final,5p,times,twocolumn]{elsarticle}
+
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
+\usepackage{siunitx}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\journal{Robotics and Autonomous Systems}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\definecolor{pblue}{RGB}{0,114,178}
+\definecolor{pgreen}{RGB}{0,158,115}
+\definecolor{porange}{RGB}{213,94,0}
+\definecolor{ppurple}{RGB}{140,70,130}
+\definecolor{pgray}{RGB}{90,98,108}
+\definecolor{pbg1}{RGB}{235,244,252}
+\definecolor{pbg2}{RGB}{234,248,242}
+\definecolor{pbg3}{RGB}{254,242,232}
+\definecolor{pbg4}{RGB}{246,238,248}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{GPU-Accelerated Soft Tendon-Driven Continuum Robotics in MuJoCo~4.1: Cross-Backend Physics Verification, Hardware-Calibrated Residual Hysteresis Digital Twins, and Safety-Certified Whole-Body Contact-Rich Reinforcement Learning}
+
+\author[inst1]{Sunny Nanade\corref{cor1}}
+\ead{sunny.nanade@nmims.edu}
+\cortext[cor1]{Corresponding author. ORCID: \href{https://orcid.org/0000-0001-7098-1084}{0000-0001-7098-1084}.}
+
+\affiliation[inst1]{
+  organization={Department of Mechanical Engineering, Mukesh Patel School of Technology Management and Engineering (MPSTME), SVKM's NMIMS},
+  city={Mumbai},
+  postcode={400056},
+  state={Maharashtra},
+  country={India}
+}
+
+\begin{abstract}
+Soft tendon-driven continuum robots (TDCRs) offer intrinsic mechanical compliance for confined inspection and delicate whole-body manipulation, yet scaling physics-faithful contact-rich reinforcement learning (RL) and morphology co-design has remained bottlenecked by slow CPU Cosserat-rod solvers, unverified GPU contact approximations, severe tendon--sheath hysteresis, and safety-constraint violations under external disturbances. This work presents an end-to-end, fully reproducible GPU continuum-robotics verification, calibration, safe-control, and co-design framework built on \textsc{MuJoCo}~4.1.0 and \textsc{MuJoCo~Warp}~4.1.0, executed and audited end-to-end on a single NVIDIA~L4 GPU without proprietary hardware rigs. First, following the ASME~V\&V~10 paradigm, we benchmark discrete pseudo-rigid-body Cosserat approximations across 1,000 static \textsc{SoRoSim} equilibria, 20 dynamic trajectories, three physics backends (\textsc{MuJoCo~CPU}, \textsc{Warp}, and \textsc{MJX}), and 4,096 parallel worlds. While 3D-printed TPU backbones (70~MPa) converge to 1.155~mm (0.289\%~$L$) mean tip error with zero divergences and 0.00011~mm CPU-vs.-Warp parity, 200~GPa spring-steel rods expose \texttt{float32} Warp mass-matrix ill-conditioning at $N \ge 35$ links, and \textsc{MJX}~4.1.0 lacks \texttt{(cylinder, box)} collision kernels---establishing \texttt{capsule+elliptic} \textsc{Warp} models as the sole verified high-throughput kernel reaching 5.61~million steps/s (133.6$\times$) for 1-segment and 2.37--2.41~million steps/s (127.6$\times$--140.5$\times$) for 3-segment 9-tendon/45-DoF spool TDCRs. Second, we calibrate a physics-informed residual hysteresis digital twin (\textsc{PI-ResTDCR~v2}) across three independent physical laboratory datasets: Gotelli~et~al.'s multi-sensor TDCR rig (67.1\% tension and 88.2\% FBG-curvature RMSE reduction vs.\ physics-nominal models), OpenCR 9-tendon prototypes (\texttt{ftdcr\_v4}: 74.2\%, \texttt{ftdcr\_v6}: 71.8\%), and a 240,001-sample soft pneumatic hysteresis benchmark (97.7\%, $-86.0\%$ vs.\ GRU, $p = 2.56 \times 10^{-18}$), while transparently reporting ties on 5-trial contact leave-one-trial-out folds. Third, embedding the extracted hardware operating bounds into a strictly passive, coupled exact active-set Karush--Kuhn--Tucker (KKT) Input-to-State Safety Tendon-Curvature-Contact Control Barrier Function (\textsc{ISSf-TCC-CBF}) aligned with ISO~10218-2:2025 Clause~5.10 and Annex~M, we evaluate 240 isolated 10-seed policies across four contact-rich tasks. Under zero-shot adversarial real-twin hysteresis and a 4.2~N lateral shock (\texttt{T4}), our method achieves 90.17\% \texttt{rliable} safe success IQM (0.0\% tension, 0.0\% curvature, 0.55\% ISO-force violations), outperforming all five baselines unanimously ($p_{\mathrm{Holm}} = 0.0049$) and transferring zero-shot to CPU \textsc{MuJoCo}~4.1.0 with 0.0\% violations (91.7\%--95.8\% safe success on bracing and fragile-wall sliding), while quantitatively exposing the nominal-vs.-robust conservatism frontier on dynamic object pushing (\texttt{T2}). Finally, multi-objective \textsc{NSGA-II} morphology--control co-design discovers a $4.4\times$ proximal-to-distal 3D-printable variable-stiffness taper ($k = [1.19, 0.74, 0.27]\,\mathrm{N\cdot m/rad}$) that expands 3D Pareto hypervolume by $+8.38\%$ over fixed uniform-stiffness designs and boosts 5-seed paired combined safe success by $+20.04\%$ ($56.95\% \to 76.99\%$) and zero-shot adversarial \texttt{T4} transfer to $88.91\% \pm 4.30\%$ with $0.0\%$ ISO force violations. All code, verified data artifacts, and 3D rollout videos are publicly archived for complete reproducibility.
+\end{abstract}
+
+\begin{keyword}
+Soft continuum robotics \sep Tendon-driven continuum robots \sep GPU physics verification \sep Control barrier functions \sep Safe reinforcement learning \sep ISO~10218-2:2025 \sep Morphology--control co-design
+\end{keyword}
+
+\end{frontmatter}
+
+% =========================================================================
+% NATIVE TIKZ FIGURE 1: FIVE-LEVEL SYSTEM ARCHITECTURE
+% =========================================================================
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  box/.style={draw=#1!80!black, fill=#1!10, rounded corners=4pt, thick, align=center, inner sep=6pt, minimum height=2.35cm},
+  subbox/.style={draw=#1!70!black, fill=white, rounded corners=2.5pt, semithick, align=center, inner sep=4pt, minimum height=0.88cm, font=\sffamily\scriptsize},
+  arr/.style={-{Stealth[length=2.4mm,width=1.8mm]}, thick, color=pgray},
+  darr/.style={-{Stealth[length=2.2mm,width=1.6mm]}, thick, dashed, color=porange}
+]
+
+% Level 1: ASME V&V 10 GPU Verification
+\node[box=pblue, minimum width=3.90cm] (L1) at (0,0) {};
+\node[above=2pt of L1.north, font=\sffamily\scriptsize\bfseries, color=pblue] {PHASE 1: ASME V\&V~10};
+\node[subbox=pblue, text width=3.45cm] (L1a) at (0, 0.54) {\textbf{Cosserat Statics \& Dyn.}\\1,000 SoRoSim + 20 Traj.};
+\node[subbox=pblue, text width=3.45cm] (L1b) at (0,-0.54) {\textbf{3-Backend \& 4K Scaling}\\CPU / Warp / MJX (5.61M sps)};
+
+% Level 2: Multi-Lab Residual Digital Twin
+\node[box=pgreen, minimum width=4.05cm] (L2) at (5.35,0) {};
+\node[above=2pt of L2.north, font=\sffamily\scriptsize\bfseries, color=pgreen] {PHASE 2: MULTI-LAB TWIN};
+\node[subbox=pgreen, text width=3.60cm] (L2a) at (5.35, 0.54) {\textbf{3 Physical Lab Datasets}\\D1 (Gotelli) $\cdot$ D2 (OpenCR) $\cdot$ D3};
+\node[subbox=pgreen, text width=3.60cm] (L2b) at (5.35,-0.54) {\textbf{PI-ResTDCR~v2 Calibration}\\Bouc--Wen + ResDR Envelope};
+
+% Level 3: Exact-KKT ISSf-TCC-CBF Safe RL
+\node[box=porange, minimum width=4.45cm] (L3) at (10.95,0) {};
+\node[above=2pt of L3.north, font=\sffamily\scriptsize\bfseries, color=porange] {PHASE 3: SAFETY-CERTIFIED RL};
+\node[subbox=porange, text width=4.00cm] (L3a) at (10.95, 0.54) {\textbf{Asymmetric PPO (256 Worlds)}\\Privileged Critic + Calibrated ResDR};
+\node[subbox=porange, text width=4.00cm] (L3b) at (10.95,-0.54) {\textbf{Exact-KKT Coupled ISSf-CBF}\\$\mathbf{R}$-Coupled $\kappa$ + ISO~10218-2 SSM/PFL};
+
+% Level 4: NSGA-II Co-Design & Visual Audit
+\node[box=ppurple, minimum width=4.05cm] (L4) at (16.55,0) {};
+\node[above=2pt of L4.north, font=\sffamily\scriptsize\bfseries, color=ppurple] {PHASE 4: CO-DESIGN \& AUDIT};
+\node[subbox=ppurple, text width=3.60cm] (L4a) at (16.55, 0.54) {\textbf{NSGA-II Variable Stiffness}\\$(k_1,k_2,k_3,l_1,l_2,r_{\mathrm{dist}})$ Pareto};
+\node[subbox=ppurple, text width=3.60cm] (L4b) at (16.55,-0.54) {\textbf{Zero-Shot CPU \& 3D Video}\\CPU Audit + 10-Seed CI};
+
+% Bottom Safety Invariants Bus (clean vertical separation below boxes)
+\node[draw=pgray!70, fill=gray!8, rounded corners=3pt, text width=19.8cm, align=center, inner sep=5.5pt, font=\sffamily\scriptsize] (LOOP) at (8.28,-2.15)
+{\textbf{Hardware-Grounded Safety Invariants:} \;
+Tendon Tension $T_i \in [0.5, 12.0]\,\mathrm{N}$ (D1 max $11.18\,\mathrm{N}$) \;$\cap$\;
+Backbone Curvature $\kappa_s \le 6.0\,\mathrm{m}^{-1}$ (D1 max $5.34\,\mathrm{m}^{-1}$)\\
+$\cap$\; ISO~10218-2:2025 Whole-Body Contact Force $F_c \le 8.0\,\mathrm{N}$ (Clause~5.10.2 Deadzone SSM + Annex~M Passive PFL)};
+
+% Clean forward arrows with unclipped labels
+\draw[arr] (L1.east) -- node[above=2pt, font=\sffamily\tiny, color=pgray, align=center] {capsule\\+ elliptic} (L2.west);
+\draw[arr] (L2.east) -- node[above=2pt, font=\sffamily\tiny, color=pgray, align=center] {bounds\\+ ResDR} (L3.west);
+\draw[arr] (L3.east) -- node[above=2pt, font=\sffamily\tiny, color=pgray, align=center] {safe\\policy} (L4.west);
+
+% Clean non-crossing vertical arrows into the invariant bus
+\draw[darr] (L2.south) -- node[right=2pt, font=\sffamily\tiny, color=porange] {extract bounds} (L2.south |- LOOP.north);
+\draw[darr] (L3.south |- LOOP.north) -- node[right=2pt, font=\sffamily\tiny, color=porange] {enforce $\mathcal{C}_T \cap \mathcal{C}_\kappa \cap \mathcal{C}_F$} (L3.south);
+\draw[darr] (L4.south) -- node[right=2pt, font=\sffamily\tiny, color=porange] {Pareto $\theta_{\mathrm{morph}}$} (L4.south |- LOOP.north);
+
+\end{tikzpicture}%
+}
+\caption{End-to-end architecture of the proposed GPU-accelerated soft tendon-driven continuum robotics (TDCR) pipeline in \textsc{MuJoCo}~4.1.0. Phase~1 verifies discrete Cosserat accuracy, cross-backend contact parity, and 4,096-world GPU scaling under ASME~V\&V~10. Phase~2 calibrates a physics-informed Bouc--Wen residual hysteresis digital twin (\textsc{PI-ResTDCR~v2}) across three independent physical laboratory datasets (D1--D3) to extract bounded domain randomization (ResDR) ranges and hardware safety limits. Phase~3 couples an asymmetric actor--critic policy with a strictly passive, proximal--distal coupled exact active-set KKT \textsc{ISSf-TCC-CBF} safety filter enforcing ISO~10218-2:2025 Clause~5.10/Annex~M. Phase~4 co-optimizes 3D-printable variable-stiffness backbones via \textsc{NSGA-II} and audits zero-shot GPU-to-CPU transfer alongside 3D rollout videos.}
+\label{fig:architecture}
+\end{figure*}
+
+\input{sections/sec1_intro}
+\input{sections/sec2_related}
+\input{sections/sec3_methodology}
+\input{sections/sec4_experiments}
+\input{sections/sec5_results}
+\input{sections/sec6_discussion}
+
+\section*{CRediT authorship contribution statement}
+\textbf{Sunny Nanade:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review \& editing, Visualization, Supervision.
+
+\section*{Declaration of competing interest}
+The author declares that there are no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data and code availability}
+All source code, \textsc{MuJoCo}~4.1.0 MJCF models, verified JSON/CSV experimental logs, \textsc{LaTeX} reproduction scripts, and side-by-side 3D verification videos (Supplementary Video~1) are archived at \url{https://github.com/sunny-nanade/paper05-gpu-tdcr-safe-rl}. The three public physical hardware datasets used for independent multi-lab validation are openly available under their original DOIs: D1 (\url{https://doi.org/10.6084/m9.figshare.31990188.v3}), D2 (\url{https://github.com/ContinuumRoboticsLab/opencr-mujoco}), and D3 (\url{https://doi.org/10.5281/zenodo.15584329}).
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

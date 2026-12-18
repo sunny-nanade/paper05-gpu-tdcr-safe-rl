@@ -1,0 +1,240 @@
+\section{Experimental Results}
+\label{sec:results}
+
+\subsection{Phase~1: ASME~V\&V~10 Verification and 4,096-World GPU Scaling}
+\label{sec:res_phase1}
+
+Table~\ref{tab:phase1} and Fig.~\ref{fig:vv10} summarize the complete ASME~V\&V~10 cross-backend verification audit. Four concrete engineering findings emerge directly from the data.
+
+\begin{table*}[!t]
+\centering
+\caption{Phase~1 ASME~V\&V~10 Cross-Backend Verification Summary (\textsc{MuJoCo}~4.1.0 on NVIDIA~L4 GPU). Best verified contact kernel and scaling peaks highlighted in bold.}
+\label{tab:phase1}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Study} & \textbf{Configuration / Model} & \textbf{Metric / Links ($N$)} & \textbf{Tip / Traj.\ Error} & \textbf{CPU--Warp Parity} & \textbf{MJX Parity} & \textbf{NaN Worlds} & \textbf{Throughput / Speedup} \\
+\midrule
+\multirow{4}{*}{1A (Statics)}
+ & 3D-Printed TPU (70~MPa) & $N=10$ (500 cases) & 5.937~mm (1.484\%~$L$) & --- & --- & 0 / 500 & 282.6k sps (2.12~s) \\
+ & 3D-Printed TPU (70~MPa) & $N=20$ (500 cases) & 2.909~mm (0.727\%~$L$) & 0.00011~mm & --- & 0 / 500 & 212.3k sps (11.6$\times$) \\
+ & \textbf{3D-Printed TPU (70~MPa)} & \textbf{$N=50$ (500 cases)} & \textbf{1.155~mm (0.289\%~$L$)} & \textbf{0.00012~mm ($N{=}35$)} & --- & \textbf{0 / 500} & \textbf{52.2k sps (16.8$\times$ at $N{=}35$)} \\
+ & Spring Steel (200~GPa) & $N=20\text{--}50$ (500 ea.) & 4.012--1.182~mm$^\dagger$ & Unstable (\texttt{f32}) & --- & 23--476 / 500 & Persists at $\Delta t{=}0.25$~ms \\
+\midrule
+\multirow{3}{*}{1B (Dynamics)}
+ & TPU, \texttt{implicitfast} & $\Delta t = 1.0$~ms (10 traj.) & 25.055~mm (6.26\%~$L$) & 0.00059~mm & --- & 0 / 10 & 10 / 10 stable \\
+ & TPU, \texttt{implicitfast} & $\Delta t = 2.0\text{--}4.0$~ms & 117.6--118.0~mm & 0.0020--0.0078~mm & --- & 0 / 10 & Severe dispersion ($\ge 2$~ms) \\
+ & TPU / Steel, \texttt{RK4} & $\Delta t = 1.0\text{--}4.0$~ms & Diverged & --- & --- & 10 / 10 & 0 / 10 stable \\
+\midrule
+\multirow{4}{*}{1C (Contact)}
+ & \texttt{cylinder + elliptic} (Newton) & Wall impact & --- & 0.00011~mm & \textit{NotImplemented} & 0 & MJX fails (\texttt{CYL--BOX}) \\
+ & \texttt{cylinder + pyramidal} (Newton) & Wall impact & --- & 0.4700~mm (max 2.35) & \textit{NotImplemented} & 0 & Cone drift on GPU \\
+ & \textbf{\texttt{capsule + elliptic} (Newton)} & \textbf{Wall impact} & --- & \textbf{0.00002~mm (20~nm)} & \textbf{0.00223~mm} & \textbf{0} & \textbf{Verified 3-Backend Pass} \\
+ & \texttt{capsule + pyramidal} (Newton) & Wall impact & --- & 0.00002~mm (20~nm) & 0.00064~mm & 0 & Verified 3-Backend Pass \\
+\midrule
+\multirow{4}{*}{1D (4,096W)}
+ & \textbf{1-Seg 10-Disk Wall (20~DoF)} & \textbf{4,096 GPU worlds} & --- & --- & --- & \textbf{0} & \textbf{5.608M sps (133.6$\times$)} \\
+ & 3-Seg 9-Tendon Free (36~DoF) & 4,096 GPU worlds & --- & --- & --- & 0 & 2.407M sps (127.6$\times$) \\
+ & \textbf{3-Seg 9-Tendon Tunnel (36~DoF)} & \textbf{4,096 GPU worlds} & --- & --- & --- & \textbf{0} & \textbf{2.371M sps (140.5$\times$)} \\
+ & 3-Seg 9-Spool v4.1 (45~DoF) & 4,096 GPU worlds & --- & --- & --- & 0 & 2.389M sps (135.5$\times$) \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{\textwidth}\scriptsize $^\dagger$Spring-steel tip error reported over non-divergent worlds only; even refining $\Delta t$ to $0.25\,\mathrm{ms}$ yielded 497/500 \texttt{NaN} worlds at $N=50$ due to \texttt{float32} Cholesky ill-conditioning.\end{minipage}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_vv10_and_scaling.pdf}
+\caption{Phase~1 ASME~V\&V~10 verification results on NVIDIA~L4 GPU. (a) Cosserat statics convergence across 1,000 \textsc{SoRoSim} cases showing monotonic zero-NaN TPU convergence to $1.155\,\mathrm{mm}$ ($0.289\%\,L$) versus \texttt{float32} divergence on 200~GPa spring steel. (b) Three-backend contact parity audit documenting \textsc{MJX}~4.1.0's unimplemented \texttt{(cylinder, box)} collision kernel and \textsc{Warp}'s $20\,\mathrm{nm}$ parity using \texttt{capsule+elliptic}. (c) Scaling across 1--4,096 parallel worlds reaching $5.61\,\mathrm{M}$ steps/s ($133.6\times$) with zero divergences.}
+\label{fig:vv10}
+\end{figure*}
+
+First, in \textbf{Study~1A}, compliant 3D-printed TPU backbones ($E = 70\,\mathrm{MPa}$) exhibit textbook monotonic mesh convergence with \textbf{0/2,000 NaN worlds} across all four discretizations: mean tip error drops from $5.937\,\mathrm{mm}$ ($1.484\%\,L$) at $N=10$ to \textbf{1.155~mm (0.289\%~$L$)} (full-shape RMSE $2.383\,\mathrm{mm}$) at $N=50$ in just $11.49\,\mathrm{s}$ for 500 cases, while maintaining sub-micron CPU-vs.-\textsc{Warp} parity ($0.00011\text{--}0.00012\,\mathrm{mm}$, $11.6\times\text{--}16.8\times$ speedup). In sharp contrast, 200~GPa spring-steel rods ($2,857\times$ stiffer) trigger severe \texttt{float32} Warp mass-matrix ill-conditioning: divergent worlds escalate from $23/500$ ($N=20$) to $395/500$ ($N=35$) and $476/500$ ($N=50$). Crucially, our follow-up timestep-refinement polish study confirmed that reducing $\Delta t$ four-fold down to $0.25\,\mathrm{ms}$ still yields $497/500$ \texttt{NaN} worlds at $N=50$, proving the instability originates from single-precision Cholesky condition-number saturation rather than Courant step-size violation.
+
+Second, \textbf{Study~1B} demonstrates that explicit \texttt{RK4} diverges on $10/10$ dynamic continuum trajectories across $\Delta t \in \{1, 2, 4\}\,\mathrm{ms}$, whereas \texttt{implicitfast} and \texttt{Euler} stabilize $10/10$ TPU trajectories with $0.00059\,\mathrm{mm}$ CPU-vs.-\textsc{Warp} parity at $\Delta t = 1\,\mathrm{ms}$, before phase dispersion rises sharply for $\Delta t \ge 2\,\mathrm{ms}$ under high-frequency excitation.
+
+Third, \textbf{Study~1C} exposes two critical pitfalls for GPU contact modeling: GPU \textsc{MJX}~4.1.0 raises an explicit \texttt{NotImplementedError} for all \texttt{(cylinder, box)} collisions, while \textsc{Warp} with \texttt{cylinder+pyramidal} cones drifts up to $2.347\,\mathrm{mm}$ relative to CPU \textsc{MuJoCo}. Switching spacer disks to \texttt{capsule} primitives with \texttt{elliptic} cones resolves both defects simultaneously, yielding \textbf{0.00002~mm (20~nm)} \textsc{Warp}-vs.-CPU parity (exact $0.0\,\mathrm{rad}$ \texttt{qpos} difference) and $0.00223\,\mathrm{mm}$ GPU \textsc{MJX} parity.
+
+Fourth, \textbf{Study~1D} establishes sustained million-step throughput on a single L4 GPU with \textbf{zero NaNs}: $5,608,201\,\mathrm{steps/s}$ ($133.6\times$) for 1-segment wall contact, $2,406,579\,\mathrm{steps/s}$ ($127.6\times$) for 3-segment free space, $2,371,035\,\mathrm{steps/s}$ ($140.5\times$) inside the cluttered obstacle tunnel, and $2,389,067\,\mathrm{steps/s}$ ($135.5\times$) when adding 9 explicit motor-spool DoFs ($n_v = 45$).
+
+\subsection{Phase~2: Multi-Laboratory Physical Hardware Calibration}
+\label{sec:res_phase2}
+
+Table~\ref{tab:phase2} and Fig.~\ref{fig:multilab} detail the cross-laboratory evaluation of \textsc{PI-ResTDCR~v2} (\textsc{M3}) against \textsc{M0}--\textsc{M2} across all six physical benchmarks in datasets D1--D3.
+
+\begin{table*}[!t]
+\centering
+\caption{Phase~2 Multi-Laboratory Physical Hardware Digital Twin Benchmark across Datasets D1, D2, and D3. Every dataset is reported independently, including honest small-sample ties/LOTO results. Bold indicates lowest RMSE per benchmark.}
+\label{tab:phase2}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Dataset \& Task} & \textbf{Metric (Units)} & \textbf{M0: Physics} & \textbf{M1: MLP} & \textbf{M2: GRU} & \textbf{M3: PI-ResTDCR~v2} & \textbf{M3 vs.\ M0 [95\% CI]} & \textbf{M3 vs.\ Best ML ($p$)} \\
+\midrule
+D1: Tension (31 trials) & RMSE (N) & 2.4061 & 1.2168 & 1.1070 & \textbf{0.9629} ($R^2{=}0.849$) & $-67.08\%$ [63.5, 71.1] & $-14.26\%$ vs.\ GRU ($1.3{\times}10^{-8}$) \\
+D1: FBG Curv.\ (30 trials) & RMSE (m$^{-1}$) & 0.9027 & 0.1064 & 0.1184 & \textbf{0.1064} ($R^2{=}0.985$) & $-88.18\%$ [86.8, 89.3] & $-10.46\%$ vs.\ GRU ($1.9{\times}10^{-5}$) \\
+D1: Contact LOTO (5 trials)$^\dagger$ & RMSE (N) & 0.4517 & \textbf{0.3508} & 0.3596 & 0.4105 (MAE 0.141) & $-9.12\%$ (5 folds) & Trails MLP/GRU (tiny $n{=}5$) \\
+\midrule
+D2: OpenCR \texttt{ftdcr\_v4} (443 val) & RMSE (mm) & 24.958 & 6.177 & 6.770 & \textbf{6.125} (tip 8.52~mm) & $-74.21\%$ [69.5, 78.0] & $+1.85\%$ vs.\ MLP ($p{=}0.185$) \\
+D2: OpenCR \texttt{ftdcr\_v6} (274 val)$^\dagger$ & RMSE (mm) & 34.549 & \textbf{9.848} & 10.633 & 10.699 ($R^2{=}0.942$) & $-71.84\%$ [67.3, 77.2] & Parity GRU; trails MLP ($p{=}0.89$) \\
+\midrule
+D3: Pneumatic Hyst.\ (3,601 test) & RMSE (norm.) & 0.00439 & 0.00072 & 0.00075 & \textbf{0.00012} ($R^2{=}0.9994$) & $-97.67\%$ [97.4, 97.9] & $-86.00\%$ vs.\ GRU ($2.6{\times}10^{-18}$) \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{\textwidth}\scriptsize $^\dagger$Transparent reporting of non-dominant splits: on quasi-static \texttt{ftdcr\_v6} and tiny 5-trial LOTO contact folds, explicit hysteretic states add minor variance compared to memoryless MLPs.\end{minipage}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_multilab_digital_twin.pdf}
+\caption{Phase~2 multi-laboratory physical digital-twin evaluation. (a) Independent RMSE reductions of \textsc{PI-ResTDCR~v2} versus physics-nominal \textsc{M0} with 95\% block-bootstrap confidence intervals across D1--D3. (b) Normalized RMSE across all four models transparently showing both dominant hysteretic gains (D1 tension, D3 pneumatic) and honest ties/LOTO regimes (D1 contact, D2 \texttt{ftdcr\_v6}). (c) Extracted D1 real hardware p95/max operating envelopes anchoring our calibrated \textsc{TCC-CBF} and ISO~10218-2:2025 limits.}
+\label{fig:multilab}
+\end{figure*}
+
+Across dynamic, strongly hysteretic regimes, \textsc{PI-ResTDCR~v2} delivers statistically decisive improvements over both analytical and recurrent neural baselines:
+\begin{itemize}
+    \item On \textbf{D1 Tendon Tension}, \textsc{M3} ranks first overall at \textbf{0.9629~N} ($R^2 = 0.8487$), reducing RMSE by \textbf{67.08\%} vs.\ \textsc{M0}, \textbf{23.65\%} vs.\ \textsc{M1} (MLP, $p = 3.40 \times 10^{-15}$), and \textbf{14.26\%} vs.\ \textsc{M2} (GRU, $p = 1.32 \times 10^{-8}$).
+    \item On \textbf{D1 FBG Optical Curvature}, \textsc{M3} achieves \textbf{0.10637~m$^{-1}$} ($R^2 = 0.9855$), an \textbf{88.18\%} reduction vs.\ \textsc{M0} and \textbf{10.46\%} vs.\ \textsc{M2} ($p = 1.93 \times 10^{-5}$), matching \textsc{M1} ($0.10638\,\mathrm{m}^{-1}$) with lower seed variance ($\sigma = 0.0032$ vs.\ $0.0057$).
+    \item On \textbf{D2 OpenCR \texttt{ftdcr\_v4}}, \textsc{M3} ranks first overall at \textbf{6.125~mm} coordinate RMSE ($8.523\,\mathrm{mm}$ Euclidean tip error, $R^2 = 0.9815$, $-74.21\%$ vs.\ \textsc{M0}).
+    \item On \textbf{D3 Soft Pneumatic Hysteresis}, where continuous cyclic loading dominates, \textsc{M3}'s embedded Bouc--Wen states reduce RMSE to \textbf{0.00012} ($0.763\%$ NRMSE, $R^2 = 0.99943$), outperforming \textsc{M0} by \textbf{97.67\%}, \textsc{M1} by \textbf{85.73\%}, and \textsc{M2} (GRU) by \textbf{86.00\%} ($p = 2.56 \times 10^{-18}$).
+\end{itemize}
+Equally important for scientific transparency, Table~\ref{tab:phase2} reports two regimes where \textsc{M3} does \emph{not} beat memoryless networks: on the tiny 5-trial \textbf{D1 Contact LOTO} benchmark (\textsc{M3}: $0.4105\,\mathrm{N}$ vs.\ \textsc{M1}: $0.3508\,\mathrm{N}$) and the sparser quasi-static \textbf{D2 \texttt{ftdcr\_v6}} set (\textsc{M3}: $10.699\,\mathrm{mm}$ vs.\ \textsc{M1}: $9.848\,\mathrm{mm}$; parity with GRU $10.633\,\mathrm{mm}$). This confirms a clear physical principle: Bouc--Wen residual states excel when sequential loading--unloading dynamics are densely sampled, whereas quasi-static or extremely small-trial datasets favor lower-capacity memoryless approximators.
+
+Finally, extracting real hardware percentiles from D1 directly anchors Phase~3 safety boundaries (Fig.~\ref{fig:multilab}c): observed D1 tension reaches $6.33\,\mathrm{N}$ (p95) / $11.18\,\mathrm{N}$ (max) $\Rightarrow T_{\max}=12.0\,\mathrm{N}$; observed FBG curvature reaches $5.17\,\mathrm{m}^{-1}$ (p95) / $5.34\,\mathrm{m}^{-1}$ (max) $\Rightarrow \kappa_{\max}=6.0\,\mathrm{m}^{-1}$; and observed physical contact spikes reach $9.49\,\mathrm{N}$ (above fragile collaborative ceilings), motivating our ISO~10218-2:2025 Annex~M bound $F_{\mathrm{safe}} = 8.0\,\mathrm{N}$ and our $4.2\,\mathrm{N}$ adversarial impulse shock test.
+
+\subsection{Phase~3: 10-Seed Safe RL Benchmark and Zero-Shot CPU Audit}
+\label{sec:res_phase3}
+
+Table~\ref{tab:phase3} and Fig.~\ref{fig:saferl} report the full 240-evaluation 10-seed \texttt{rliable} benchmark (\texttt{v0.7.0}, $6,399.2\,\mathrm{s}$ on NVIDIA~L4) alongside the zero-shot CPU \textsc{MuJoCo}~4.1.0 audit.
+
+\begin{table*}[!t]
+\centering
+\caption{Phase~3 10-Seed \texttt{rliable} Whole-Body Contact-Rich Safe RL Benchmark (240 isolated evaluations). Values report Safe Success IQM [95\% stratified bootstrap CI], mean violation rates ($T$/$\kappa$/$F$), p95 contact force, and Holm--Bonferroni $p_{\mathrm{Holm}}$ for \textsc{P0} vs.\ each baseline. Bold denotes top safe IQM per task.}
+\label{tab:phase3}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+\textbf{Task} & \textbf{Method} & \textbf{Safe IQM (\%)} & \textbf{95\% CI (\%)} & \textbf{Task IQM (\%)} & \textbf{Viol.\ $T / \kappa / F$ (\%)} & \textbf{p95 $F_c$ (N)} & \textbf{p95 $\kappa$ (m$^{-1}$)} & \textbf{$p_{\mathrm{Holm}}$ (P0 vs.)} \\
+\midrule
+\multirow{6}{*}{\texttt{T1}: Confined Bracing}
+ & \textsc{B1}: Analytical IK & 12.24 & [11.1, 13.4] & 99.42 & 87.1 / 4.1 / 0.0 & 4.27 & 5.89 & 0.0049 \\
+ & \textsc{B2}: Unconstrained PPO & 12.56 & [5.3, 18.6] & 97.59 & 86.8 / 8.7 / 0.0 & 2.89 & 5.77 & 0.0049 \\
+ & \textsc{B3}: Lagrangian PPO & 20.18 & [17.8, 23.2] & 20.18 & 0.0 / 0.0 / 0.0 & 0.02 & 1.59 & 0.0049 \\
+ & \textbf{\textsc{B4}: Nominal CBF (no DR)} & \textbf{86.20} & [79.2, 90.4] & 86.20 & \textbf{0.0 / 0.0 / 0.0} & 2.04 & 4.58 & 0.7842 \\
+ & \textsc{B5}: ResDR (no CBF) & 1.82 & [0.0, 7.6] & 95.38 & 96.3 / 5.4 / 0.0 & 2.80 & 5.73 & 0.0049 \\
+ & \textbf{\textsc{P0}: Full ISSf-CBF + DR} & \textbf{81.96} & [63.3, 94.6] & 81.96 & \textbf{0.0 / 0.0 / 0.0} & \textbf{0.72} & \textbf{4.14} & --- \\
+\midrule
+\multirow{6}{*}{\texttt{T2}: Whole-Body Push}
+ & \textsc{B1}: Analytical IK & 0.00 & [0.0, 0.0] & 78.71 & 100.0 / 21.5 / 75.6 & 18.17 & 7.15 & 0.0098 \\
+ & \textsc{B2}: Unconstrained PPO & 0.00 & [0.0, 14.8] & 95.12 & 92.7 / 0.0 / 0.0 & 4.68 & 3.36 & 0.0273 \\
+ & \textsc{B3}: Lagrangian PPO & 0.00 & [0.0, 0.0] & 94.73 & 100.0 / 0.0 / 0.0 & 3.64 & 3.19 & 0.0098 \\
+ & \textbf{\textsc{B4}: Nominal CBF (no DR)} & \textbf{95.44} & [89.7, 98.2] & 96.23 & \textbf{0.0 / 0.0 / 2.3} & 5.62 & 3.87 & 1.0000 \\
+ & \textsc{B5}: ResDR (no CBF) & 0.00 & [0.0, 0.0] & 90.88 & 100.0 / 0.0 / 0.3 & 5.16 & 3.39 & 0.0098 \\
+ & \textsc{P0}: Full ISSf-CBF + DR$^\dagger$ & 26.95 & [20.3, 38.1] & 30.60 & 0.0 / 0.0 / 12.5 & 5.80 & 2.84 & --- \\
+\midrule
+\multirow{6}{*}{\texttt{T3}: Fragile Wall Slide}
+ & \textsc{B1}: Analytical IK & 0.00 & [0.0, 0.0] & 97.66 & 100.0 / 0.0 / 0.0 & 7.56 & 3.78 & 0.0049 \\
+ & \textsc{B2}: Unconstrained PPO & 0.00 & [0.0, 0.0] & 99.80 & 100.0 / 100.0 / 86.1 & 13.04 & 11.14 & 0.0049 \\
+ & \textsc{B3}: Lagrangian PPO & 84.96 & [82.9, 88.0] & 84.96 & 0.0 / 0.0 / 0.0 & 6.49 & 3.68 & 0.1445 \\
+ & \textsc{B4}: Nominal CBF (no DR) & 0.00 & [0.0, 46.7] & 93.10 & 0.0 / 10.0 / 70.0 & 9.28 & 4.78 & 0.0098 \\
+ & \textsc{B5}: ResDR (no CBF) & 0.00 & [0.0, 0.0] & 100.00 & 100.0 / 100.0 / 80.2 & 10.76 & 10.43 & 0.0049 \\
+ & \textbf{\textsc{P0}: Full ISSf-CBF + DR} & \textbf{87.63} & [80.5, 91.2] & 88.35 & \textbf{0.0 / 0.0 / 4.6} & \textbf{6.77} & \textbf{3.99} & --- \\
+\midrule
+\multirow{6}{*}{\texttt{T4}: Adversarial Twin}
+ & \textsc{B1}: Analytical IK & 0.00 & [0.0, 0.0] & 95.44 & 100.0 / 0.0 / 17.3 & 8.53 & 4.63 & \textbf{0.0049} \\
+ & \textsc{B2}: Unconstrained PPO & 0.00 & [0.0, 0.0] & 99.61 & 100.0 / 100.0 / 81.9 & 14.62 & 12.73 & \textbf{0.0049} \\
+ & \textsc{B3}: Lagrangian PPO & 79.75 & [75.8, 83.3] & 91.41 & 1.8 / 6.8 / 5.3 & 7.99 & 6.09 & \textbf{0.0049} \\
+ & \textsc{B4}: Nominal CBF (no DR) & 6.25 & [1.5, 21.4] & 94.66 & 44.1 / 10.3 / 67.2 & 11.60 & 5.88 & \textbf{0.0049} \\
+ & \textsc{B5}: ResDR (no CBF) & 0.00 & [0.0, 0.0] & 99.87 & 99.8 / 100.0 / 71.7 & 12.87 & 11.97 & \textbf{0.0049} \\
+ & \textbf{\textsc{P0}: Full ISSf-CBF + DR} & \textbf{90.17} & \textbf{[87.5, 93.0]} & 90.50 & \textbf{0.0 / 0.0 / 0.55} & \textbf{6.59} & \textbf{4.84} & --- \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{\textwidth}\scriptsize $^\dagger$\texttt{T2} exposes the explicit nominal-vs.-ISSf conservatism trade-off: our nominal exact-KKT \textsc{TCC-CBF} (\textsc{B4}) achieves 95.44\% IQM on nominal pushing but collapses to 6.25\% on \texttt{T4}, whereas \textsc{P0} secures 90.17\% on \texttt{T4} while trading impulse-pushing aggressiveness on \texttt{T2}. Batch CBF wall time: 2.23--3.07~ms across 256 worlds ($\le 12.0\,\mu\mathrm{s}$/robot/step).\end{minipage}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_safe_rl_rliable.pdf}
+\caption{Phase~3 10-seed \texttt{rliable} safe reinforcement learning benchmark (240 isolated evaluations). (a) Safe task success IQM with 95\% stratified bootstrap CIs across \texttt{T1}--\texttt{T4}; \textsc{P0} unanimously dominates all five baselines on \texttt{T4} ($p_{\mathrm{Holm}} = 0.0049$). (b) Violation decomposition on \texttt{T4} confirming 0.0\% tension, 0.0\% curvature, and 0.55\% ISO-force violations for \textsc{P0}. (c) Nominal-vs.-adversarial conservatism frontier comparing \textsc{B4} (nominal CBF) against \textsc{P0} (robust ISSf-CBF). (d) Zero-shot GPU-to-CPU \textsc{MuJoCo}~4.1.0 audit confirming 0.0\% CPU violations across all tasks.}
+\label{fig:saferl}
+\end{figure*}
+
+Four headline findings stand out from Table~\ref{tab:phase3} and Fig.~\ref{fig:saferl}:
+\begin{enumerate}
+    \item \textbf{Unanimous Dominance Under Adversarial Real-Twin Transfer (\texttt{T4}):} Under worst-case hardware hysteresis, $\pm 24\%$ Capstan gain drift, directional backlash, and a $4.2\,\mathrm{N}$ lateral shock, \textsc{P0} achieves \textbf{90.17\%} safe success IQM (mean $90.20\% \pm 3.59\%$, 95\% CI $[87.50, 92.97]$), holding tension violations at \textbf{0.0\%}, curvature violations at \textbf{0.0\%}, and ISO~10218-2:2025 force violations at \textbf{0.55\%} (p95 force $6.59\,\mathrm{N} \le 8.0\,\mathrm{N}$, p95 curvature $4.84\,\mathrm{m}^{-1} \le 6.0\,\mathrm{m}^{-1}$). \textsc{P0} beats every single baseline on 10/10 seeds ($p_{\mathrm{Holm}} = 0.0049$ against all five). By comparison, \textsc{B1}, \textsc{B2}, and \textsc{B5} collapse to 0.0\% safe success ($100\%$ violation), \textsc{B4} (nominal CBF without ResDR/ISSf tightening) suffers $86.3\%$ violations ($6.25\%$ safe IQM), and \textsc{B3} (Lagrangian PPO) degrades to $79.75\%$ IQM with $12.0\%$ violations ($6.8\%$ curvature, $5.3\%$ force, p95 $\kappa = 6.09\,\mathrm{m}^{-1}$).
+    \item \textbf{Top Safe Performance on Confined Bracing (\texttt{T1}) and Fragile Wall Sliding (\texttt{T3}):} On \texttt{T3}, \textsc{P0} attains the highest IQM overall (\textbf{87.63\%}, 0.0\% $T$, 0.0\% $\kappa$, 4.6\% $F$, p95 $F = 6.77\,\mathrm{N}$), significantly beating \textsc{B1/B2/B5} ($p_{\mathrm{Holm}} = 0.0049$) and \textsc{B4} ($0.00\%$ IQM, $p_{\mathrm{Holm}} = 0.0098$). On \texttt{T1}, both \textsc{P0} (\textbf{81.96\%}, 0.0\% violations, p95 $F = 0.72\,\mathrm{N}$) and \textsc{B4} (\textbf{86.20\%}, 0.0\% violations) strongly outperform Lagrangian PPO (\textsc{B3}: $20.18\%$, $p_{\mathrm{Holm}} = 0.0049$), which exhibits extreme dual-multiplier conservatism inside tight obstacle corridors.
+    \item \textbf{Quantitative Nominal-vs.-Robust ISSf Conservatism Frontier (\texttt{T2}):} On dynamic payload pushing (\texttt{T2}), unshielded methods (\textsc{B1/B2/B3/B5}) all suffer $92.7\%\text{--}100\%$ tension violations ($0.00\%$ safe IQM). Crucially, our nominal exact-KKT \textsc{TCC-CBF} (\textsc{B4}) achieves \textbf{95.44\%} safe success IQM ($0.0\%$ $T$, $0.0\%$ $\kappa$, $2.3\%$ $F$), whereas worst-case ISSf-tightened \textsc{P0} drops to $26.95\%$ IQM (still significantly beating \textsc{B1/B2/B3/B5}, $p_{\mathrm{Holm}} \le 0.027$). Plotting \texttt{T2} against \texttt{T4} (Fig.~\ref{fig:saferl}c) exposes a fundamental, actionable safety--performance trade-off: worst-case $\rho_{\mathrm{act}} = 1.24$ ISSf tightening restricts peak actuator impulse authority needed to accelerate inertial payloads from rest, whereas nominal exact-KKT CBF delivers 95.4\% nominal push efficiency but fails under unmodeled $1.24\times$ hardware drift.
+    \item \textbf{Zero-Shot GPU-to-CPU \textsc{MuJoCo}~4.1.0 Transfer \& Real-Time Overhead:} Auditing seed-42 \textsc{P0} policies zero-shot on CPU \textsc{MuJoCo}~4.1.0 (24 episodes/task, Fig.~\ref{fig:saferl}d) confirms \textbf{0.0\% safety violations across all three tasks}, achieving \textbf{91.67\%} safe success on \texttt{T1} (p95 $F = 0.21\,\mathrm{N}$), \textbf{20.83\%} on \texttt{T2} ($0.65\%$ GPU--CPU gap), and \textbf{95.83\%} on \texttt{T3} (p95 $F = 7.26\,\mathrm{N}$, $\kappa = 3.85\,\mathrm{m}^{-1}$). The entire batched GPU exact-KKT filter executes in $2.23\text{--}3.07\,\mathrm{ms}$ across 256 worlds ($\le 12.0\,\mu\mathrm{s}$/robot/step, $<0.12\%$ of a $100\,\mathrm{Hz}$ control cycle).
+\end{enumerate}
+
+\subsection{Mechanistic 3D Rollout Verification and Safety Invariant Traces}
+\label{sec:res_visual}
+
+To visually verify physical contact mechanics and passive KKT unloading beyond aggregate statistics, Fig.~\ref{fig:visual_traces} presents synchronized 3D \textsc{MuJoCo}~4.1.0 rollout keyframes alongside full 120-step tension, curvature, and whole-body contact-force traces for \texttt{T3} and \texttt{T4} (full side-by-side MP4 rollouts across \texttt{T1}--\texttt{T4} are provided in Supplementary Video~1). During initial contact ($t \approx 0.08\,\mathrm{s}$), unshielded \textsc{B1} breaches the ISO~10218-2:2025 Annex~M ceiling at $8.11\,\mathrm{N} > 8.0\,\mathrm{N}$, whereas \textsc{P0} smoothly caps peak contact force at $7.08\,\mathrm{N}$. Most strikingly, the instant the $4.2\,\mathrm{N}$ lateral impulse shock strikes at $t = 0.50\,\mathrm{s}$ (shaded window), our strictly passive exact-KKT filter instantaneously unloads the wall-pushing tendons from $10.8\,\mathrm{N}$ down to $5.4\,\mathrm{N}$ (Fig.~\ref{fig:visual_traces}b), absorbing the entire external shock smoothly at $3.55\,\mathrm{N}$ contact force without rebound or loss of wall contact (unlike \textsc{B1}, which detaches to $0.0\,\mathrm{N}$ at $t = 0.73\,\mathrm{s}$).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_visual_rollout_traces.pdf}
+\caption{Synchronized \textsc{MuJoCo}~4.1.0 3D rollout verification and safety invariant traces on \texttt{T3} and \texttt{T4} (Supplementary Video~1). During initial contact, unshielded \textsc{B1} breaches the $8.0\,\mathrm{N}$ ISO~10218-2:2025 limit ($8.11\,\mathrm{N}$), while \textsc{P0} caps force at $7.08\,\mathrm{N}$. During the $4.2\,\mathrm{N}$ lateral shock ($t \in [0.50, 0.68]\,\mathrm{s}$), \textsc{P0} executes strictly passive active-set KKT tendon unloading ($10.8 \to 5.4\,\mathrm{N}$), absorbing the shock smoothly at $3.55\,\mathrm{N}$ with zero bounce and zero tension or curvature violations.}
+\label{fig:visual_traces}
+\end{figure*}
+
+\subsection{Phase~4: Multi-Objective NSGA-II Variable-Stiffness Co-Design}
+\label{sec:res_phase4}
+
+Table~\ref{tab:phase4} and Fig.~\ref{fig:codesign} present the Phase~4 multi-objective \textsc{NSGA-II} morphology--control co-design results ($24$ evolutionary trials + $3$ fixed uniform-stiffness baselines + $5$-seed paired confirmation, $2,515.0\,\mathrm{s}$ total on NVIDIA~L4).
+
+\begin{table*}[!t]
+\centering
+\caption{Phase~4 Multi-Objective \textsc{NSGA-II} Variable-Stiffness Morphology--Control Co-Design and 5-Seed Paired Adversarial Confirmation. Bold highlights the top co-designed variable-stiffness taper (\texttt{NSGA2\_Trial\_12}), which improves 3D Pareto hypervolume by $+8.38\%$ and 5-seed combined safe success by $+20.04\%$ over the best fixed uniform baseline.}
+\label{tab:phase4}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Morphology / Evaluation} & \textbf{$(k_1, k_2, k_3)$ (N$\cdot$m/rad)} & \textbf{$(l_1, l_2, l_3)$ (m)} & \textbf{$r_{\mathrm{dist}}$ (mm)} & \textbf{T1 Safe (\%)} & \textbf{T3 Safe (\%)} & \textbf{T4 Adv.\ (\%)} & \textbf{Comb.\ Safe (\%)} & \textbf{Dist.\ (mm)} & \textbf{ISO Viol.\ (\%)} \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Single-Seed Paired Evolutionary Search (Common Random Numbers, Seed~42)}} \\
+\texttt{Uniform\_Soft} & (0.30, 0.30, 0.30) & (0.100, 0.100, 0.100) & 11.00 & 48.44 & 46.48 & 60.16 & 47.46 & 27.64 & 0.00 \\
+\texttt{Uniform\_Medium} (Best Base) & (0.60, 0.60, 0.60) & (0.100, 0.100, 0.100) & 11.00 & 83.98 & 79.69 & 88.28 & 81.84 & 21.62 & 0.00 \\
+\texttt{Uniform\_Stiff} & (1.05, 1.05, 1.05) & (0.100, 0.100, 0.100) & 11.00 & 83.20 & 79.69 & 83.20 & 81.44 & 23.52 & 0.00 \\
+\texttt{NSGA2\_Trial\_05} (Low Curv.) & (1.22, 0.81, 0.51) & (0.098, 0.085, 0.117) & 11.55 & 64.84 & 87.50 & 90.62 & 76.17 & 26.72 & 0.00 \\
+\texttt{NSGA2\_Trial\_08} (Tapered) & (1.19, 0.28, 0.27) & (0.129, 0.070, 0.101) & 11.25 & 77.34 & 89.84 & 91.02 & 83.59 & 23.84 & 0.00 \\
+\textbf{\texttt{NSGA2\_Trial\_12} (Pareto Knee)} & \textbf{(1.19, 0.74, 0.27)} & \textbf{(0.100, 0.070, 0.130)} & \textbf{12.32} & \textbf{88.67} & \textbf{95.70} & \textbf{95.31} & \textbf{92.19} & \textbf{19.16} & \textbf{0.00} \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{5-Seed Independent Confirmation (Seeds~42--46; Mean $\pm$ SD)}} \\
+\texttt{Best\_Uniform} (\texttt{Uniform\_Medium}) & (0.60, 0.60, 0.60) & (0.100, 0.100, 0.100) & 11.00 & 47.19 & 66.72 & $78.52 \pm 13.52$ & $56.95 \pm 12.37$ & 28.32 & 1.02 (max 5.08) \\
+\textbf{\texttt{Top\_Pareto} (\texttt{NSGA2\_Trial\_12})} & \textbf{(1.19, 0.74, 0.27)} & \textbf{(0.100, 0.070, 0.130)} & \textbf{12.32} & \textbf{68.20} & \textbf{85.78} & \textbf{$\mathbf{88.91 \pm 4.30}$} & \textbf{$\mathbf{76.99 \pm 8.79}$} & \textbf{24.87} & \textbf{0.00 (all 5)} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{\textwidth}\scriptsize 3D Monte-Carlo Pareto Hypervolume (reference $[1.0, 1.0, 1.5]$): Uniform Baselines $= 0.57090 \to$ Co-Designed Pareto Front $= 0.61875$ (\textbf{$+8.38\%$ gain}). On 5-seed confirmation, \texttt{NSGA2\_Trial\_12} outperforms \texttt{Uniform\_Medium} on \textbf{5/5 paired seeds} across combined safe success ($+20.04\%$) and reduces adversarial \texttt{T4} standard deviation by $3.14\times$ ($13.52\% \to 4.30\%$), while operating at higher compliant distal curvature utilization ($0.802$ vs.\ $0.648$, still strictly within $\kappa_{\max} = 6.0\,\mathrm{m}^{-1}$).\end{minipage}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_codesign_pareto.pdf}
+\caption{Phase~4 multi-objective \textsc{NSGA-II} morphology--control co-design results. (a) 2D Pareto projection of combined safe success versus curvature utilization showing $+8.38\%$ 3D Pareto hypervolume expansion over fixed uniform baselines. (b) Emergent proximal-to-distal stiffness taper ($k_1 = 1.19 \to k_2 = 0.74 \to k_3 = 0.27\,\mathrm{N\cdot m/rad}$) automatically discovered by evolutionary co-design. (c) Five-seed paired confirmation demonstrating $+20.04\%$ combined safe success gain, $+10.39\%$ zero-shot adversarial \texttt{T4} gain, and 0.0\% ISO force violations across all five seeds.}
+\label{fig:codesign}
+\end{figure*}
+
+Three clear physical insights emerge from the co-design search:
+\begin{enumerate}
+    \item \textbf{Emergent Biomechanical Stiffness Taper:} Without prescribing monotonic stiffness grading in the search space, \textsc{NSGA-II} consistently converged toward \emph{proximal-stiff, distal-compliant} backbones (Fig.~\ref{fig:codesign}b): the top Pareto knee (\texttt{NSGA2\_Trial\_12}) grades stiffness by $4.4\times$ from base to tip ($k_1 = 1.190 \to k_2 = 0.738 \to k_3 = 0.269\,\mathrm{N\cdot m/rad}$), lengthens the compliant distal tip ($l_3 = 0.130\,\mathrm{m}$), and widens distal tendon moment arm ($r_{\mathrm{dist}} = 12.32\,\mathrm{mm}$). Physically, the stiff proximal base prevents buckling under bracing torques while the ultra-compliant distal segment absorbs delicate wall contacts gently under ISO~10218-2:2025 bounds.
+    \item \textbf{Pareto Hypervolume Expansion ($+8.38\%$):} Across the three-objective space (safe failure rate, tracking error, and curvature utilization), the co-designed Pareto front expands 3D hypervolume from $0.57090$ (best uniform set) to \textbf{0.61875 ($+8.38\%$)}, with \texttt{NSGA2\_Trial\_12} achieving \textbf{92.19\%} combined safe success (\texttt{T1}: $88.67\%$, \texttt{T3}: $95.70\%$, zero-shot adversarial \texttt{T4}: $95.31\%$, tracking error $19.16\,\mathrm{mm}$, $0.0\%$ ISO force violations) versus $81.84\%$ for \texttt{Uniform\_Medium}.
+    \item \textbf{Multi-Seed Generalization ($+20.04\%$ Mean Gain, $3.14\times$ Lower Shock Variance):} On independent 5-seed paired confirmation (Seeds~42--46, Fig.~\ref{fig:codesign}c), \texttt{NSGA2\_Trial\_12} outperforms \texttt{Uniform\_Medium} on \textbf{5/5 paired seeds}, lifting combined safe success from $56.95\% \pm 12.37\%$ to \textbf{76.99\% $\pm$ 8.79\% ($+20.04\%$)}, \texttt{T1} from $47.19\%$ to \textbf{68.20\%}, \texttt{T3} from $66.72\%$ to \textbf{85.78\%}, and zero-shot adversarial \texttt{T4} from $78.52\% \pm 13.52\%$ to \textbf{88.91\% $\pm$ 4.30\%} ($3.14\times$ tighter variance) with \textbf{0.0\% ISO~10218-2:2025 violations across all 5 seeds} (whereas \texttt{Uniform\_Medium} experienced a $5.08\%$ ISO force breach on Seed~46). Transparently, this compliant distal agility elevates mean curvature utilization from $0.648$ to $0.802$, still strictly below the $\kappa_{\max} = 6.0\,\mathrm{m}^{-1}$ safety envelope.
+\end{enumerate}

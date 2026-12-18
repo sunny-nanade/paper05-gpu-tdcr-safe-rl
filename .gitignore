@@ -32,3 +32,14 @@ Thumbs.db
 *.key
 *.pem
 *token*
+
+manuscript/visual_qa_pages/
+manuscript/*.aux
+manuscript/*.log
+manuscript/*.bbl
+manuscript/*.blg
+manuscript/*.out
+manuscript/references_raw.bib
+manuscript/bib_harvest_log.json
+manuscript/bib_curated_manifest.json
+manuscript/figures/preview_*.png
