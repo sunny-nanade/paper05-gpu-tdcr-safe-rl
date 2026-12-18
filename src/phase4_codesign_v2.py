@@ -22,7 +22,7 @@ import pandas as pd
 import torch
 from scipy import stats
 
-from src.phase3_tcc_cbf_rl import GPUWarpTDCREnv, _rliable_iqm_ci, evaluate_policy_rollout, train_ppo_gpu
+from src.phase3_tcc_cbf_rl import GPUWarpTDCREnv, _iqm_ci as _rliable_iqm_ci, evaluate_policy_rollout, train_ppo_gpu
 from src.phase4_codesign import _compute_3d_hypervolume_mc
 from src.tcc_cbf_filter import TCCCBFConfig
 from src.tdcr_multibot_models import TDCRSpec

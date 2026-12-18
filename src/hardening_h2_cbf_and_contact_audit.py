@@ -28,7 +28,7 @@ from scipy import stats
 from src.phase3_tcc_cbf_rl import (
     AsymmetricActorCritic,
     GPUWarpTDCREnv,
-    _rliable_iqm_ci,
+    _iqm_ci as _rliable_iqm_ci,
     evaluate_policy_rollout,
     train_ppo_gpu,
 )
