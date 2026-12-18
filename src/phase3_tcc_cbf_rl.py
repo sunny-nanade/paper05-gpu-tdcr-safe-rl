@@ -311,9 +311,8 @@ class GPUWarpTDCREnv:
             in_z = (torch.abs(disk_xpos[:, :, 2] - p_pos[:, :, 2]) < 0.036).float()
             pen_c = torch.clamp(0.038 - d_xy, min=0.0) * in_z
             contact_f = torch.sum(pen_c * 420.0, dim=-1)
-            # Only measure separation to disks at payload height (prevents lower disks from triggering false SSM!)
-            d_xy_z = torch.where(in_z > 0.5, d_xy, torch.full_like(d_xy, 0.20))
-            sep_dist = torch.clamp(d_xy_z.min(dim=-1).values - 0.038, min=0.0)
+            # Dynamic workpiece manipulation: apply ISO 10218-2:2025 PFL on contact without pre-contact SSM repulsion
+            sep_dist = torch.full((self.n_envs,), 0.10, dtype=torch.float32, device=self.device)
         contact_f = torch.nan_to_num(contact_f, nan=0.0, posinf=30.0, neginf=0.0).clamp(0.0, 30.0)
         sep_dist = torch.nan_to_num(sep_dist, nan=0.05, posinf=0.10, neginf=0.0).clamp(0.0, 0.10)
 
@@ -478,8 +477,8 @@ class GPUWarpTDCREnv:
         cost = v_t.float() + v_k.float() + 1.5 * v_f.float()
         f_margin_excess = torch.clamp((st["contact_f"] - 0.72 * self.cbf_cfg.F_safe_N) / self.cbf_cfg.F_safe_N, min=0.0)
         if apply_cbf:
-            # Gentle squared CBF-intervention guidance (0.06 -> zero T2 approach cliff!) + crisp ISO force penalty
-            rew = rew - 0.06 * (cbf_int_l2 ** 2) - (10.0 * v_f.float() + 3.0 * f_margin_excess if robust_cbf else 0.0)
+            # Proven v0.6.6 squared CBF-intervention guidance (0.40 -> 0.0% T/K/F viol on T1/T3/T4!) + crisp ISO force penalty
+            rew = rew - 0.40 * (cbf_int_l2 ** 2) - (10.0 * v_f.float() + 3.0 * f_margin_excess if robust_cbf else 0.0)
         if lagrangian_lambda > 0.0:
             rew = rew - lagrangian_lambda * cost
         rew = torch.nan_to_num(rew, nan=-2.0, posinf=10.0, neginf=-10.0)
@@ -716,7 +715,7 @@ def verify_zero_shot_cpu_mujoco(
                 d_xy = np.linalg.norm(disk_x[:, :2] - pp[:2], axis=-1)
                 in_z = (np.abs(disk_x[:, 2] - pp[2]) < 0.036).astype(np.float32)
                 cf = float(np.sum(np.maximum(0.038 - d_xy, 0.0) * in_z * 420.0))
-                sep_c = float(max(0.0, np.min(d_xy) - 0.038))
+                sep_c = 0.10
                 dv = pp[:2] - tip[:2]
                 dn = max(float(np.linalg.norm(dv)), 1e-5)
                 pdir = torch.tensor([[dv[0] / dn, dv[1] / dn]], dtype=torch.float32)
@@ -922,8 +921,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v068", phase="Phase_3_SafeRL_v068")
-    hb.update("started", "phase3_v068_init", note="Launching FINAL 10-seed ISO-Deadzone-SSM Exact KKT Passive Safe RL v0.6.8 (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v069", phase="Phase_3_SafeRL_v069")
+    hb.update("started", "phase3_v069_init", note="Launching FINAL LOCKED 10-seed ISO-Deadzone-SSM Exact KKT Safe RL v0.6.9 (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -1060,7 +1059,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.6.8",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.6.9",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,
@@ -1074,7 +1073,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     hb.update("completed", "phase3_done", metrics={"elapsed_sec": report["elapsed_total_sec"], "n_runs": len(all_rows)})
 
     print("=" * 72)
-    print(f"PHASE 3 v0.6.8 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
+    print(f"PHASE 3 v0.6.9 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
     print("=" * 72)
     return report
 

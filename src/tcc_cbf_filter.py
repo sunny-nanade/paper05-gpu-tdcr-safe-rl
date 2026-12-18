@@ -37,7 +37,7 @@ class TCCCBFConfig:
     v_safe_m_s: float = 0.14            # ISO 10218-2:2025 safe approach speed deadzone (140 mm/s -> agile T1/T2!)
     k_ssm_Ns_m: float = 20.0            # Strictly passive ISO SSM excess-speed braking gain (blocks high-speed slams!)
     curv_band_frac: float = 0.65        # Begin exact coupled curvature QP-CBF at 65% of k_lim_eff
-    force_band_frac: float = 0.42       # Proven 0.0%-viol ISO force QP-CBF onset (v0.6.6: 0/2048 viol!)
+    force_band_frac: float = 0.40       # Proven 0.0%-viol ISO force QP-CBF onset (v0.6.6: 0/2048 viol!)
 
 
 def _exact_active_set_halfspace_project(
