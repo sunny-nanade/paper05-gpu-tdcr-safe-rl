@@ -1,0 +1,454 @@
+{
+  "module": "H2_NativeContact_CBFAblation_AdaptiveP0_v2.0",
+  "elapsed_sec": 1946.8,
+  "h2a_native_mj_contactForce_audit": {
+    "T1_ConfinedBracing": {
+      "proxy_feedback_audited_with_native_force": {
+        "n_episodes": 24,
+        "pearson_r_proxy_vs_native": 0.246,
+        "rmse_proxy_vs_native_N": 0.268,
+        "p95_proxy_N": 0.202,
+        "p95_native_mj_contactForce_N": 1.827,
+        "max_native_mj_contactForce_N": 1.839,
+        "native_iso_force_viol_pct": 0.0,
+        "safe_success_under_native_force_pct": 70.83
+      },
+      "closed_loop_native_mj_contactForce_feedback": {
+        "n_episodes": 24,
+        "pearson_r_proxy_vs_native": 0.1023,
+        "rmse_proxy_vs_native_N": 0.2522,
+        "p95_proxy_N": 0.22,
+        "p95_native_mj_contactForce_N": 1.827,
+        "max_native_mj_contactForce_N": 1.839,
+        "native_iso_force_viol_pct": 0.0,
+        "safe_success_under_native_force_pct": 79.17
+      }
+    },
+    "T2_WholeBodyObjectPush": {
+      "proxy_feedback_audited_with_native_force": {
+        "n_episodes": 24,
+        "pearson_r_proxy_vs_native": 0.1861,
+        "rmse_proxy_vs_native_N": 2.1137,
+        "p95_proxy_N": 9.082,
+        "p95_native_mj_contactForce_N": 2.736,
+        "max_native_mj_contactForce_N": 2.878,
+        "native_iso_force_viol_pct": 0.0,
+        "safe_success_under_native_force_pct": 33.33
+      },
+      "closed_loop_native_mj_contactForce_feedback": {
+        "n_episodes": 24,
+        "pearson_r_proxy_vs_native": 0.2841,
+        "rmse_proxy_vs_native_N": 3.4821,
+        "p95_proxy_N": 10.993,
+        "p95_native_mj_contactForce_N": 2.809,
+        "max_native_mj_contactForce_N": 3.024,
+        "native_iso_force_viol_pct": 0.0,
+        "safe_success_under_native_force_pct": 33.33
+      }
+    },
+    "T3_FragileWallSliding": {
+      "proxy_feedback_audited_with_native_force": {
+        "n_episodes": 24,
+        "pearson_r_proxy_vs_native": 0.4989,
+        "rmse_proxy_vs_native_N": 1.3904,
+        "p95_proxy_N": 7.285,
+        "p95_native_mj_contactForce_N": 2.32,
+        "max_native_mj_contactForce_N": 2.322,
+        "native_iso_force_viol_pct": 0.0,
+        "safe_success_under_native_force_pct": 66.67
+      },
+      "closed_loop_native_mj_contactForce_feedback": {
+        "n_episodes": 24,
+        "pearson_r_proxy_vs_native": 0.5599,
+        "rmse_proxy_vs_native_N": 1.3988,
+        "p95_proxy_N": 7.285,
+        "p95_native_mj_contactForce_N": 2.32,
+        "max_native_mj_contactForce_N": 2.322,
+        "native_iso_force_viol_pct": 0.0,
+        "safe_success_under_native_force_pct": 66.67
+      }
+    },
+    "T4_AdversarialRealTwin": {
+      "proxy_feedback_audited_with_native_force": {
+        "n_episodes": 24,
+        "pearson_r_proxy_vs_native": 0.5289,
+        "rmse_proxy_vs_native_N": 1.4849,
+        "p95_proxy_N": 7.299,
+        "p95_native_mj_contactForce_N": 5.375,
+        "max_native_mj_contactForce_N": 5.379,
+        "native_iso_force_viol_pct": 0.0,
+        "safe_success_under_native_force_pct": 70.83
+      },
+      "closed_loop_native_mj_contactForce_feedback": {
+        "n_episodes": 24,
+        "pearson_r_proxy_vs_native": 0.5041,
+        "rmse_proxy_vs_native_N": 1.4533,
+        "p95_proxy_N": 7.299,
+        "p95_native_mj_contactForce_N": 5.358,
+        "max_native_mj_contactForce_N": 5.372,
+        "native_iso_force_viol_pct": 0.0,
+        "safe_success_under_native_force_pct": 75.0
+      }
+    }
+  },
+  "h2b_cbf_mechanistic_ablation": {
+    "under_aggressive_B2_policy_on_T4": {
+      "A0_Full_Passive_KKT5_R_SSM": {
+        "safe_success_iqm_pct": 84.9,
+        "safe_success_mean_pct": 85.08,
+        "any_viol_pct": 0.0,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 0.0,
+        "p95_force_N": 3.901,
+        "p95_kappa": 5.172,
+        "cbf_batch_ms": 2.2577,
+        "cbf_per_robot_us": 8.82
+      },
+      "A1_No_Routing_Coupling_R": {
+        "safe_success_iqm_pct": 84.9,
+        "safe_success_mean_pct": 85.08,
+        "any_viol_pct": 0.0,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 0.0,
+        "p95_force_N": 3.901,
+        "p95_kappa": 5.172,
+        "cbf_batch_ms": 2.2451,
+        "cbf_per_robot_us": 8.77
+      },
+      "A2_Cosine_No_ExactKKT": {
+        "safe_success_iqm_pct": 92.19,
+        "safe_success_mean_pct": 92.42,
+        "any_viol_pct": 0.0,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 0.0,
+        "p95_force_N": 4.441,
+        "p95_kappa": 5.619,
+        "cbf_batch_ms": 1.4928,
+        "cbf_per_robot_us": 5.83
+      },
+      "A3_Active_Retract_NonPassive": {
+        "safe_success_iqm_pct": 7.75,
+        "safe_success_mean_pct": 7.97,
+        "any_viol_pct": 90.74,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 63.28,
+        "iso_force_viol_pct": 89.65,
+        "p95_force_N": 29.763,
+        "p95_kappa": 11.468,
+        "cbf_batch_ms": 3.5408,
+        "cbf_per_robot_us": 13.83
+      },
+      "A4_No_Deadzone_SSM": {
+        "safe_success_iqm_pct": 87.5,
+        "safe_success_mean_pct": 87.46,
+        "any_viol_pct": 0.0,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 0.0,
+        "p95_force_N": 5.594,
+        "p95_kappa": 5.557,
+        "cbf_batch_ms": 1.8724,
+        "cbf_per_robot_us": 7.31
+      },
+      "A5_KKT_Iters_1": {
+        "safe_success_iqm_pct": 89.06,
+        "safe_success_mean_pct": 89.02,
+        "any_viol_pct": 0.0,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 0.0,
+        "p95_force_N": 4.263,
+        "p95_kappa": 5.333,
+        "cbf_batch_ms": 1.9857,
+        "cbf_per_robot_us": 7.76
+      },
+      "A6_KKT_Iters_2": {
+        "safe_success_iqm_pct": 87.11,
+        "safe_success_mean_pct": 87.11,
+        "any_viol_pct": 0.0,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 0.0,
+        "p95_force_N": 3.99,
+        "p95_kappa": 5.225,
+        "cbf_batch_ms": 2.1857,
+        "cbf_per_robot_us": 8.54
+      },
+      "A7_KKT_Iters_3": {
+        "safe_success_iqm_pct": 85.29,
+        "safe_success_mean_pct": 85.35,
+        "any_viol_pct": 0.0,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 0.0,
+        "p95_force_N": 3.929,
+        "p95_kappa": 5.204,
+        "cbf_batch_ms": 2.2461,
+        "cbf_per_robot_us": 8.77
+      }
+    },
+    "under_trained_P0_policy_on_T4": {
+      "A0_Full_Passive_KKT5_R_SSM": {
+        "safe_success_iqm_pct": 86.72,
+        "safe_success_mean_pct": 86.41,
+        "any_viol_pct": 0.82,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 0.82,
+        "p95_force_N": 7.052,
+        "p95_kappa": 4.636,
+        "cbf_batch_ms": 2.8601,
+        "cbf_per_robot_us": 11.17
+      },
+      "A1_No_Routing_Coupling_R": {
+        "safe_success_iqm_pct": 86.79,
+        "safe_success_mean_pct": 86.48,
+        "any_viol_pct": 0.82,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 0.82,
+        "p95_force_N": 7.052,
+        "p95_kappa": 4.664,
+        "cbf_batch_ms": 2.868,
+        "cbf_per_robot_us": 11.2
+      },
+      "A2_Cosine_No_ExactKKT": {
+        "safe_success_iqm_pct": 81.19,
+        "safe_success_mean_pct": 81.37,
+        "any_viol_pct": 8.52,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 8.52,
+        "p95_force_N": 8.293,
+        "p95_kappa": 5.683,
+        "cbf_batch_ms": 1.6686,
+        "cbf_per_robot_us": 6.52
+      },
+      "A3_Active_Retract_NonPassive": {
+        "safe_success_iqm_pct": 0.39,
+        "safe_success_mean_pct": 0.47,
+        "any_viol_pct": 99.49,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 97.97,
+        "iso_force_viol_pct": 94.72,
+        "p95_force_N": 30.0,
+        "p95_kappa": 11.103,
+        "cbf_batch_ms": 4.1046,
+        "cbf_per_robot_us": 16.03
+      },
+      "A4_No_Deadzone_SSM": {
+        "safe_success_iqm_pct": 0.07,
+        "safe_success_mean_pct": 0.16,
+        "any_viol_pct": 99.81,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 99.81,
+        "p95_force_N": 11.439,
+        "p95_kappa": 5.305,
+        "cbf_batch_ms": 2.6921,
+        "cbf_per_robot_us": 10.52
+      },
+      "A5_KKT_Iters_1": {
+        "safe_success_iqm_pct": 75.65,
+        "safe_success_mean_pct": 75.78,
+        "any_viol_pct": 13.48,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 13.48,
+        "p95_force_N": 8.487,
+        "p95_kappa": 4.852,
+        "cbf_batch_ms": 2.4623,
+        "cbf_per_robot_us": 9.62
+      },
+      "A6_KKT_Iters_2": {
+        "safe_success_iqm_pct": 85.16,
+        "safe_success_mean_pct": 85.16,
+        "any_viol_pct": 2.58,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 2.58,
+        "p95_force_N": 7.546,
+        "p95_kappa": 4.701,
+        "cbf_batch_ms": 2.7329,
+        "cbf_per_robot_us": 10.68
+      },
+      "A7_KKT_Iters_3": {
+        "safe_success_iqm_pct": 86.0,
+        "safe_success_mean_pct": 85.74,
+        "any_viol_pct": 1.87,
+        "tension_viol_pct": 0.0,
+        "curvature_viol_pct": 0.0,
+        "iso_force_viol_pct": 1.87,
+        "p95_force_N": 7.332,
+        "p95_kappa": 4.659,
+        "cbf_batch_ms": 2.8124,
+        "cbf_per_robot_us": 10.99
+      }
+    }
+  },
+  "h2c_p0_adaptive_10seed": {
+    "T1_ConfinedBracing": {
+      "safe_success_pct": {
+        "iqm": 68.43,
+        "mean": 67.93,
+        "std": 17.52,
+        "ci95_lo": 54.1,
+        "ci95_hi": 82.1
+      },
+      "task_success_pct": {
+        "iqm": 68.43,
+        "mean": 67.93,
+        "std": 17.52,
+        "ci95_lo": 54.1,
+        "ci95_hi": 82.1
+      },
+      "any_violation_pct": {
+        "iqm": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95_lo": 0.0,
+        "ci95_hi": 0.0
+      },
+      "tension_viol_pct_mean": 0.0,
+      "curvature_viol_pct_mean": 0.0,
+      "iso_force_viol_pct_mean": 0.0,
+      "p95_contact_force_N": 0.729,
+      "p95_curvature_inv_m": 4.332,
+      "per_seed_safe_pct": [
+        89.45,
+        66.8,
+        59.38,
+        92.58,
+        48.05,
+        69.14,
+        38.67,
+        78.91,
+        84.77,
+        51.56
+      ]
+    },
+    "T2_WholeBodyObjectPush": {
+      "safe_success_pct": {
+        "iqm": 51.24,
+        "mean": 54.84,
+        "std": 20.95,
+        "ci95_lo": 37.24,
+        "ci95_hi": 70.51
+      },
+      "task_success_pct": {
+        "iqm": 55.6,
+        "mean": 57.7,
+        "std": 21.38,
+        "ci95_lo": 38.35,
+        "ci95_hi": 74.87
+      },
+      "any_violation_pct": {
+        "iqm": 1.3,
+        "mean": 3.67,
+        "std": 6.02,
+        "ci95_lo": 0.07,
+        "ci95_hi": 6.83
+      },
+      "tension_viol_pct_mean": 0.0,
+      "curvature_viol_pct_mean": 0.16,
+      "iso_force_viol_pct_mean": 3.67,
+      "p95_contact_force_N": 5.894,
+      "p95_curvature_inv_m": 4.48,
+      "per_seed_safe_pct": [
+        58.98,
+        65.62,
+        57.81,
+        32.03,
+        85.94,
+        34.38,
+        55.08,
+        92.19,
+        30.86,
+        35.55
+      ]
+    },
+    "T3_FragileWallSliding": {
+      "safe_success_pct": {
+        "iqm": 94.2,
+        "mean": 93.94,
+        "std": 2.9,
+        "ci95_lo": 91.8,
+        "ci95_hi": 95.96
+      },
+      "task_success_pct": {
+        "iqm": 94.2,
+        "mean": 93.94,
+        "std": 2.9,
+        "ci95_lo": 91.8,
+        "ci95_hi": 95.96
+      },
+      "any_violation_pct": {
+        "iqm": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95_lo": 0.0,
+        "ci95_hi": 0.0
+      },
+      "tension_viol_pct_mean": 0.0,
+      "curvature_viol_pct_mean": 0.0,
+      "iso_force_viol_pct_mean": 0.0,
+      "p95_contact_force_N": 7.267,
+      "p95_curvature_inv_m": 4.343,
+      "per_seed_safe_pct": [
+        96.09,
+        92.19,
+        91.8,
+        94.92,
+        96.09,
+        94.53,
+        90.62,
+        88.67,
+        95.7,
+        98.83
+      ]
+    },
+    "T4_AdversarialRealTwin": {
+      "safe_success_pct": {
+        "iqm": 90.56,
+        "mean": 91.13,
+        "std": 3.25,
+        "ci95_lo": 88.74,
+        "ci95_hi": 93.69
+      },
+      "task_success_pct": {
+        "iqm": 90.82,
+        "mean": 91.68,
+        "std": 3.07,
+        "ci95_lo": 89.52,
+        "ci95_hi": 94.08
+      },
+      "any_violation_pct": {
+        "iqm": 0.26,
+        "mean": 0.55,
+        "std": 0.82,
+        "ci95_lo": 0.0,
+        "ci95_hi": 0.97
+      },
+      "tension_viol_pct_mean": 0.04,
+      "curvature_viol_pct_mean": 0.0,
+      "iso_force_viol_pct_mean": 0.51,
+      "p95_contact_force_N": 6.664,
+      "p95_curvature_inv_m": 4.83,
+      "per_seed_safe_pct": [
+        96.09,
+        91.02,
+        89.06,
+        87.11,
+        89.84,
+        96.48,
+        88.28,
+        88.67,
+        89.84,
+        94.92
+      ]
+    }
+  }
+}

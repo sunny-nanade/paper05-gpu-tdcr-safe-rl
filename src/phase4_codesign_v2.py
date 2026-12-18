@@ -33,7 +33,7 @@ optuna.logging.set_verbosity(optuna.logging.WARNING)
 
 def _eval_morph_v2(
     k1: float, k2: float, k3: float, l1: float, l2: float, r_dist: float,
-    cbf_cfg: TCCCBFConfig, device: torch.device, seed: int = 42, n_iters: int = 90,
+    cbf_cfg: TCCCBFConfig, device: torch.device, seed: int = 42, n_iters: int = 80,
     save_t3_ckpt: Optional[Path] = None,
 ) -> Dict[str, Any]:
     l3 = round(max(0.05, 0.30 - l1 - l2), 4)
@@ -100,7 +100,7 @@ def run_phase4_v2(drive_root: str | Path, n_trials: int = 48) -> Dict[str, Any]:
     uniform_baselines = []
     for name, k_val in [("Uniform_Soft", 0.30), ("Uniform_Medium", 0.60), ("Uniform_Stiff", 1.05)]:
         hb.update("running", f"h3_base_{name}", note=f"Evaluating {name}")
-        r = _eval_morph_v2(k_val, k_val, k_val, 0.10, 0.10, 0.011, cbf_cfg, device, seed=42, n_iters=90)
+        r = _eval_morph_v2(k_val, k_val, k_val, 0.10, 0.10, 0.011, cbf_cfg, device, seed=42, n_iters=80)
         r["label"] = name
         uniform_baselines.append(r)
         print(f"[H3 BASE] {name}: comb={r['combined_safe_success_pct']}% T1={r['t1_safe_success_pct']}% T3={r['t3_safe_success_pct']}% T4={r['t4_adv_safe_success_pct']}%")
@@ -116,7 +116,7 @@ def run_phase4_v2(drive_root: str | Path, n_trials: int = 48) -> Dict[str, Any]:
         l2 = trial.suggest_float("l2", 0.07, 0.13)
         r_dist = trial.suggest_float("r_dist", 0.0085, 0.0145)
         hb.update("running", f"h3_trial_{trial.number + 1}_of_{n_trials}", note=f"k=({k1:.2f},{k2:.2f},{k3:.2f})")
-        r = _eval_morph_v2(k1, k2, k3, l1, l2, r_dist, cbf_cfg, device, seed=42, n_iters=90)
+        r = _eval_morph_v2(k1, k2, k3, l1, l2, r_dist, cbf_cfg, device, seed=42, n_iters=80)
         r["label"] = f"NSGA2_Trial_{trial.number:02d}"
         trials.append(r)
         pd.DataFrame(uniform_baselines + trials).to_csv(out_dir / "phase4_v2_48trials.csv", index=False)
@@ -147,7 +147,7 @@ def run_phase4_v2(drive_root: str | Path, n_trials: int = 48) -> Dict[str, Any]:
         runs = []
         for idx, s in enumerate(confirm_seeds):
             ck = (ckpt_dir / f"{tag}_t3_seed42.pt") if idx == 0 else None
-            runs.append(_eval_morph_v2(row["k1"], row["k2"], row["k3"], row["l1"], row["l2"], row["r_dist"], cbf_cfg, device, seed=s, n_iters=90, save_t3_ckpt=ck))
+            runs.append(_eval_morph_v2(row["k1"], row["k2"], row["k3"], row["l1"], row["l2"], row["r_dist"], cbf_cfg, device, seed=s, n_iters=80, save_t3_ckpt=ck))
         confirm[tag] = {
             "source_label": row["label"],
             "params": {k: row[k] for k in ("k1", "k2", "k3", "l1", "l2", "l3", "r_dist")},
