@@ -111,6 +111,17 @@ Earlier barrier designs that injected opposing retraction impulses ($\Delta u_j 
 
 Algorithm~\ref{alg:cbf} summarizes the complete GPU-vectorized safety filter executed across all $N_{\mathrm{env}} = 256$ parallel worlds in a single batched tensor pass.
 
+\paragraph{5. Online Winch-Load-Cell Adaptive ISSf Margin (\textsc{P0\_Adaptive})}
+To mitigate the fixed worst-case conservatism of constant $\rho_{\mathrm{act}} = 1.24$ during nominal impulse-pushing tasks (\texttt{T2}) without sacrificing instantaneous shock immunity on \texttt{T4}, we also introduce a physically realizable adaptive variant (\textsc{P0\_Adaptive}) requiring zero oracle task identifiers. Using real winch tension load-cell measurements $T_{i,\mathrm{meas}}$ (available natively on physical TDCR benches such as D1 \cite{gotelli2026_tdcr_dataset}) and the observable contact-force rate $\dot{F}_c$, \textsc{P0\_Adaptive} updates an online gain-ratio estimate $\hat{\rho}_t \in [1.03, 1.24]$ and shock indicator $\hat{\alpha}_{F,t} \in [0, 1]$ at every $10\,\mathrm{ms}$ step:
+\begin{equation}
+\begin{split}
+  \rho_{\mathrm{inst},t} &= \mathrm{clip}\!\left(\max_{i} \frac{1.015\,T_{i,\mathrm{meas}}}{|g_T|\,\max(u_{i,\mathrm{prev}}, 0.05)},\; 1.03,\; 1.24\right), \\
+  \hat{\rho}_t &= \begin{cases} 0.98\,\rho_{\mathrm{inst},t} + 0.02\,\hat{\rho}_{t-1}, & \rho_{\mathrm{inst},t} > \hat{\rho}_{t-1}, \\ 0.02\,\rho_{\mathrm{inst},t} + 0.98\,\hat{\rho}_{t-1}, & \text{otherwise,} \end{cases}
+\end{split}
+\label{eq:adaptive_rho}
+\end{equation}
+paired with peak-hold shock detection $\hat{\alpha}_{F,t} = \max\!\big(\mathrm{clip}((F_c - 4.8)/2.2 + (\dot{F}_c - 35)/60,\, 0,\, 1),\, 0.94\,\hat{\alpha}_{F,t-1}\big)$. Because initial command slew is bounded ($u_{i,0} \le 0.22$), $\hat{\rho}_t$ locks onto unmodeled Capstan gain surges within a single control cycle ($10\,\mathrm{ms}$) long before tension can reach $T_{\max}$, while retaining full pushing authority ($u_{\max} \approx 0.72$) whenever transmission dynamics remain nominal.
+
 \begin{algorithm}[!t]
 \caption{Batched GPU Exact-KKT Passive \textsc{ISSf-TCC-CBF} Filter}
 \label{alg:cbf}

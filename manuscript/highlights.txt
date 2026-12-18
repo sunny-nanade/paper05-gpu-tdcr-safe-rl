@@ -1,5 +1,5 @@
 - ASME V&V 10 audit of MuJoCo 4.1 TPU TDCRs reaches 20 nm parity and 5.61M steps/s.
 - PI-ResTDCR v2 cuts tension (67%), FBG curvature (88%), and pneumatic errors (97.7%).
-- Strictly passive exact-KKT ISSf-TCC-CBF enforces ISO 10218-2:2025 in <=12 us/robot.
-- Unanimous 10-seed win (90.2% IQM, p=0.0049) under 4.2 N shock; 0% CPU violations.
-- NSGA-II stiffness taper expands Pareto HV +8.4% and 5-seed safe success +20.0%.
+- Passive exact-KKT ISSf-CBF passes 8-way ablation and 0% native mj_contactForce viol.
+- Adaptive load-cell ISSf hits 94.2% (T3) & 90.6% (T4) and nearly doubles T2 push.
+- 48-trial NSGA-II expands Pareto HV +38.6% (10/10 win, p<1e-3) & flags shock overfit.

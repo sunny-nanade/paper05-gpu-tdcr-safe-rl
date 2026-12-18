@@ -384,10 +384,10 @@ def make_fig4_safe_rl_rliable() -> None:
 
 
 def make_fig5_codesign_pareto() -> None:
-    p4_path = RES / "phase4_codesign_v071_verified.json"
-    csv_path = RES / "phase4_codesign_trials.csv"
+    p4_path = RES / "phase4_v2_48trials_report.json"
+    csv_path = RES / "phase4_v2_48trials.csv"
     if not (p4_path.exists() and csv_path.exists()):
-        print("[SKIP] fig5_codesign_pareto (waiting for Phase 4 verified outputs)")
+        print("[SKIP] fig5_codesign_pareto (waiting for Phase 4 v2 verified outputs)")
         return
     p4 = json.loads(p4_path.read_text(encoding="utf-8"))
     df = pd.read_csv(csv_path)
@@ -397,162 +397,353 @@ def make_fig5_codesign_pareto() -> None:
     par_df = nsga_df[nsga_df["label"].isin(pareto_labels)]
     dom_df = nsga_df[~nsga_df["label"].isin(pareto_labels)]
 
-    fig, axes = plt.subplots(1, 3, figsize=(13.6, 4.2))
-    plt.subplots_adjust(wspace=0.30, bottom=0.25)
+    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.35))
+    plt.subplots_adjust(wspace=0.30, bottom=0.27)
 
-    # Panel (a): 2D Pareto Projection (Safe Success vs Curvature Utilization)
+    # Panel (a): 48-Trial NSGA-II 2D Pareto Projection
     ax = axes[0]
     ax.scatter(dom_df["curvature_utilization"] * 100, dom_df["combined_safe_success_pct"],
-               c=PAL["gray"], alpha=0.45, s=36, label="Dominated NSGA-II Trials")
+               c=PAL["gray"], alpha=0.42, s=30, label="Dominated NSGA-II Trials (37/48)")
     ax.scatter(base_df["curvature_utilization"] * 100, base_df["combined_safe_success_pct"],
-               c=PAL["orange"], marker="s", s=70, edgecolor="k", lw=0.7, label="Uniform Baselines (Soft/Med/Stiff)")
+               c=PAL["orange"], marker="s", s=68, edgecolor="k", lw=0.7, label="Uniform Baselines (Soft/Med/Stiff)")
     ax.scatter(par_df["curvature_utilization"] * 100, par_df["combined_safe_success_pct"],
-               c=PAL["blue"], marker="*", s=135, edgecolor="k", lw=0.6, label=f"NSGA-II Pareto Front (HV +{p4['hypervolume_gain_pct']}%)")
-    ax.annotate("U-Med / U-Stiff\n(81.8% / 81.4%)", xy=(61.2, 81.6), xytext=(15, 79),
-                arrowprops=dict(arrowstyle="->", color=PAL["orange"], lw=0.9),
-                fontsize=6.8, color=PAL["orange"], fontweight="bold")
-    ax.annotate("U-Soft (47.5%)", xy=(87.95, 47.46), xytext=(94, 42),
-                fontsize=6.8, color=PAL["orange"], fontweight="bold")
-    ax.annotate("Trial 12 Knee\n(92.2%, T4: 95.3%)", xy=(92.28, 92.19), xytext=(22, 92),
-                arrowprops=dict(arrowstyle="->", color=PAL["blue"], lw=0.9),
-                fontsize=6.9, color=PAL["blue"], fontweight="bold")
-    ax.set_ylim(-4, 104)
+               c=PAL["blue"], marker="*", s=135, edgecolor="k", lw=0.6, label=f"48-Trial Pareto Front (HV +{p4['hypervolume_gain_pct']}%)")
+    t34 = df[df["label"] == "NSGA2_Trial_34"].iloc[0]
+    t05 = df[df["label"] == "NSGA2_Trial_05"].iloc[0]
+    umed = df[df["label"] == "Uniform_Medium"].iloc[0]
+    ax.annotate(f"Trial 34 Peak\n({t34['combined_safe_success_pct']:.1f}%, l3=50mm)",
+                xy=(t34["curvature_utilization"] * 100, t34["combined_safe_success_pct"]),
+                xytext=(10, 91), arrowprops=dict(arrowstyle="->", color=PAL["blue"], lw=0.9),
+                fontsize=6.7, color=PAL["blue"], fontweight="bold")
+    ax.annotate(f"Trial 05 Taper\n({t05['combined_safe_success_pct']:.1f}%, T4: {t05['t4_adv_safe_success_pct']:.1f}%)",
+                xy=(t05["curvature_utilization"] * 100, t05["combined_safe_success_pct"]),
+                xytext=(4, 71), arrowprops=dict(arrowstyle="->", color=PAL["green"], lw=0.9),
+                fontsize=6.6, color=PAL["green"], fontweight="bold")
+    ax.annotate(f"U-Med ({umed['combined_safe_success_pct']:.1f}%)",
+                xy=(umed["curvature_utilization"] * 100, umed["combined_safe_success_pct"]),
+                xytext=(102, 74), arrowprops=dict(arrowstyle="->", color=PAL["orange"], lw=0.9),
+                fontsize=6.6, color=PAL["orange"], fontweight="bold")
+    ax.set_xlim(-5, 168)
+    ax.set_ylim(-5, 106)
     ax.set_xlabel("Peak Curvature Utilization (% of 6.0 m⁻¹; Lower = Better)")
     ax.set_ylabel("Combined Safe Success T1 & T3 (%)")
-    ax.set_title("(a) Morphology-Control Pareto Front")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, frameon=False, fontsize=7.3)
+    ax.set_title("(a) 48-Trial NSGA-II Pareto Front (4 Gens)")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.23), ncol=1, frameon=False, fontsize=7.2)
 
-    # Panel (b): Variable Stiffness Taper Profile (k1, k2, k3)
+    # Panel (b): Stiffness Profiles — Uniform vs. Monotonic Taper (T05) vs. Overfit Knee (T34)
     ax = axes[1]
     segs = [1, 2, 3]
     for _, r in base_df.iterrows():
-        ax.plot(segs, [r["k1"], r["k2"], r["k3"]], "--s", lw=1.4, ms=5, alpha=0.75, label=r["label"].replace("_", " "))
-    # Plot top Pareto knee + mean of Pareto front
-    p_mean = [par_df["k1"].mean(), par_df["k2"].mean(), par_df["k3"].mean()]
-    p_std = [par_df["k1"].std(ddof=0), par_df["k2"].std(ddof=0), par_df["k3"].std(ddof=0)]
-    ax.errorbar(segs, p_mean, yerr=p_std, fmt="-o", color=PAL["blue"], lw=2.3, ms=7, capsize=4, label="Pareto Mean ± SD")
-    if "five_seed_confirmation" in p4:
-        tp = p4["five_seed_confirmation"]["Top_Pareto_CoDesigned"]["params"]
-        ax.plot(segs, [tp["k1"], tp["k2"], tp["k3"]], "-*", color=PAL["green"], lw=2.2, ms=10, label="Top Pareto Knee (Trial 12)")
+        ax.plot(segs, [r["k1"], r["k2"], r["k3"]], "--s", lw=1.3, ms=4.5, alpha=0.68, label=r["label"].replace("_", " "))
+    ax.plot(segs, [t05["k1"], t05["k2"], t05["k3"]], "-o", color=PAL["green"], lw=2.3, ms=7.5,
+            label="Trial 05 Monotonic Taper (T4: 92.6%)")
+    ax.plot(segs, [t34["k1"], t34["k2"], t34["k3"]], "-*", color=PAL["blue"], lw=2.3, ms=10.5,
+            label="Trial 34 Nominal Peak (T3: 97.6%)")
     ax.set_xticks(segs)
     ax.set_xticklabels(["Seg 1\n(Proximal)", "Seg 2\n(Middle)", "Seg 3\n(Distal)"])
     ax.set_ylabel("Backbone Bending Stiffness k (N·m/rad)")
-    ax.set_title("(b) Emergent Proximal-to-Distal Stiffness Taper")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, frameon=False, fontsize=6.9)
+    ax.set_title("(b) Co-Designed Variable-Stiffness Profiles")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.23), ncol=1, frameon=False, fontsize=6.9)
 
-    # Panel (c): 5-Seed Paired Confirmation (Best Uniform vs Top Co-Designed)
+    # Panel (c): 10-Seed Paired Wilcoxon Confirmation (Best Uniform vs. Trial 34) + Honest T4 Overfit Finding!
     ax = axes[2]
-    if "five_seed_confirmation" in p4:
-        c5 = p4["five_seed_confirmation"]
-        bu = c5["Best_Uniform_Baseline"]
-        tc = c5["Top_Pareto_CoDesigned"]
-        cats = ["T1 Safe\n(%)", "T3 Safe\n(%)", "T4 Adv.\n(%)", "Comb.\nSafe (%)"]
-        xu = np.arange(len(cats))
-        v_u = [bu["t1_safe_mean"], bu["t3_safe_mean"], bu["t4_adv_safe_mean"], bu["combined_safe_mean"]]
-        v_c = [tc["t1_safe_mean"], tc["t3_safe_mean"], tc["t4_adv_safe_mean"], tc["combined_safe_mean"]]
-        ax.bar(xu - 0.18, v_u, 0.34, color=PAL["orange"], label="Best Uniform (Uniform Medium)")
-        ax.bar(xu + 0.18, v_c, 0.34, color=PAL["blue"], label="Top Co-Designed (NSGA-II Trial 12)")
-        for idx in range(len(cats)):
-            ax.text(idx - 0.18, v_u[idx] + 1.8, f"{v_u[idx]:.1f}", ha="center", fontsize=6.9)
-            ax.text(idx + 0.18, v_c[idx] + 1.8, f"{v_c[idx]:.1f}", ha="center", fontsize=6.9, fontweight="bold", color=PAL["blue"])
-        ax.set_xticks(xu)
-        ax.set_xticklabels(cats, fontsize=7.6)
-        ax.set_ylim(0, 110)
-        ax.set_ylabel("5-Seed Mean Safe Success (%)")
-        ax.set_title("(c) 5-Seed Paired Transfer Confirmation")
-        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, frameon=False, fontsize=7.3)
+    c10 = p4["ten_seed_confirmation"]
+    bu = c10["Best_Uniform_Baseline"]
+    tc = c10["Top_Pareto_CoDesigned"]
+    w10 = p4["wilcoxon_10seed_paired"]
+    cats = ["T1 Safe\n(IQM)", "T3 Safe\n(IQM)", "Comb. T1+T3\n(10/10, p<1e-3)", "T4 Shock*\n(Unoptimized)"]
+    xu = np.arange(len(cats))
+    v_u = [bu["t1_safe_iqm"]["iqm"], bu["t3_safe_iqm"]["iqm"], bu["combined_safe_iqm"]["iqm"], bu["t4_adv_safe_iqm"]["iqm"]]
+    v_c = [tc["t1_safe_iqm"]["iqm"], tc["t3_safe_iqm"]["iqm"], tc["combined_safe_iqm"]["iqm"], tc["t4_adv_safe_iqm"]["iqm"]]
+    ax.bar(xu - 0.18, v_u, 0.34, color=PAL["orange"], label="Best Uniform (Uniform Medium, 10 Seeds)")
+    ax.bar(xu + 0.18, v_c, 0.34, color=PAL["blue"], label="Trial 34 Co-Designed (10 Seeds)")
+    for idx in range(len(cats)):
+        ax.text(idx - 0.18, v_u[idx] + 2.0, f"{v_u[idx]:.1f}", ha="center", fontsize=6.8)
+        ax.text(idx + 0.18, v_c[idx] + 2.0, f"{v_c[idx]:.1f}", ha="center", fontsize=6.8, fontweight="bold",
+                color=PAL["blue"] if idx < 3 else PAL["red"])
+    ax.annotate("Morphological\noverfitting*", xy=(3.18, 30.0), xytext=(3.18, 54.0),
+                arrowprops=dict(arrowstyle="->", color=PAL["red"], lw=1.0),
+                fontsize=6.6, fontweight="bold", color=PAL["red"], ha="center",
+                bbox=dict(facecolor="white", edgecolor=PAL["red"], boxstyle="round,pad=0.22", lw=0.6))
+    ax.set_xticks(xu)
+    ax.set_xticklabels(cats, fontsize=6.8)
+    ax.set_xlim(-0.52, 3.66)
+    ax.set_ylim(0, 114)
+    ax.set_ylabel("10-Seed Safe Success IQM (%)")
+    ax.set_title(f"(c) 10-Seed Wilcoxon (Comb: +{w10['combined_safe_mean_gain_pct']}%)")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.23), ncol=1, frameon=False, fontsize=7.1)
 
     _save(fig, "fig5_codesign_pareto")
 
 
 def make_fig6_visual_rollout_traces() -> None:
-    tr_path = VP / "visual_proof_traces.json"
-    if not tr_path.exists():
-        print("[SKIP] fig6_visual_rollout_traces (no traces yet)")
+    vp2 = ROOT / "visual_proof_v2"
+    tr_path = vp2 / "visual_proof_v2_traces.json"
+    strip_t4 = vp2 / "strip_T4_AdversarialRealTwin_v2.jpg"
+    if not (tr_path.exists() and strip_t4.exists()):
+        print("[SKIP] fig6_visual_rollout_traces (no v2 traces/strip)")
         return
     tr = json.loads(tr_path.read_text(encoding="utf-8"))
-    strip_t4 = VP / "strip_T4_AdversarialRealTwin.png"
 
-    if strip_t4.exists():
-        fig = plt.figure(figsize=(13.6, 6.0))
-        gs = fig.add_gridspec(2, 3, height_ratios=[1.05, 1.0], hspace=0.38, wspace=0.28)
-        ax_img = fig.add_subplot(gs[0, :])
-        ax_img.imshow(mpimg.imread(strip_t4))
-        ax_img.set_title("(a) MuJoCo 4.1.0 3D Rollout Keyframes — T4 Adversarial Real-Twin (t = 0.00, 0.28, 0.58 [4.2 N Shock], 0.88, 1.18 s)", pad=6)
-        ax_img.axis("off")
-        ax_t = fig.add_subplot(gs[1, 0])
-        ax_k = fig.add_subplot(gs[1, 1])
-        ax_f = fig.add_subplot(gs[1, 2])
-    else:
-        fig, (ax_t, ax_k, ax_f) = plt.subplots(1, 3, figsize=(13.6, 3.8))
-        plt.subplots_adjust(wspace=0.28, bottom=0.25)
+    fig = plt.figure(figsize=(13.8, 6.2))
+    gs = fig.add_gridspec(2, 3, height_ratios=[1.05, 1.0], hspace=0.40, wspace=0.28)
+    ax_img = fig.add_subplot(gs[0, :])
+    ax_img.imshow(mpimg.imread(strip_t4))
+    ax_img.set_title("(a) Unobstructed MuJoCo 4.1.0 3D Keyframes — T4 Adversarial Real-Twin (Gold Sphere = Moving Target; t = 0.00, 0.28, 0.58 [4.2 N Shock], 0.88, 1.18 s)", pad=6)
+    ax_img.axis("off")
+    ax_t = fig.add_subplot(gs[1, 0])
+    ax_k = fig.add_subplot(gs[1, 1])
+    ax_f = fig.add_subplot(gs[1, 2])
 
     t4_p0 = tr["T4_AdversarialRealTwin"]["p0"]
-    t4_b1 = tr["T4_AdversarialRealTwin"]["b1"]
-    t3_p0 = tr["T3_FragileWallSliding"]["p0"]
+    t4_b2 = tr["T4_AdversarialRealTwin"]["b2"]
     ts = t4_p0["t_s"]
 
     # Tendon Tension
-    ax_t.plot(ts, t4_b1["max_T_N"], "--", color=PAL["red"], lw=1.6, label="Unshielded B1 (T4)")
-    ax_t.plot(ts, t3_p0["max_T_N"], "-.", color=PAL["sky"], lw=1.5, label="Ours P0 (T3 Nominal)")
-    ax_t.plot(ts, t4_p0["max_T_N"], "-", color=PAL["blue"], lw=2.0, label="Ours P0 (T4 Adversarial)")
-    ax_t.axhline(12.0, color=PAL["dark"], ls=":", lw=1.3, label="T_max = 12.0 N")
-    ax_t.axvspan(0.50, 0.68, color=PAL["red"], alpha=0.12)
-    ax_t.annotate("Passive KKT\nunload (5.4 N)", xy=(0.57, 5.42), xytext=(0.24, 2.2),
+    ax_t.plot(ts, t4_b2["max_T_N"], "--", color=PAL["red"], lw=1.6, label="B2: Unconstrained PPO (Violates T, κ, F)")
+    ax_t.plot(ts, t4_p0["max_T_N"], "-", color=PAL["blue"], lw=2.0, label="Ours: P0-Adaptive ISSf-TCC-CBF")
+    ax_t.axhline(12.0, color=PAL["dark"], ls=":", lw=1.3, label="T_max = 12.0 N / κ_max = 6.0 m⁻¹")
+    ax_t.axvspan(0.50, 0.68, color=PAL["red"], alpha=0.14)
+    ax_t.annotate("Passive KKT\nunload (5.4 N)", xy=(0.61, 5.4), xytext=(0.24, 2.0),
                   arrowprops=dict(arrowstyle="->", color=PAL["blue"], lw=0.9),
                   fontsize=7.0, fontweight="bold", color=PAL["blue"])
+    ax_t.annotate("B2 Breach: 14.1 N", xy=(0.06, 14.09), xytext=(0.26, 14.6),
+                  arrowprops=dict(arrowstyle="->", color=PAL["red"], lw=0.9),
+                  fontsize=6.9, fontweight="bold", color=PAL["red"])
     ax_t.set_title("(b) Peak Tendon Tension T(t)")
     ax_t.set_xlabel("Time (s)")
     ax_t.set_ylabel("Tendon Force (N)")
-    ax_t.set_ylim(0, 13.5)
+    ax_t.set_ylim(0, 16.5)
 
     # Curvature
-    ax_k.plot(ts, t4_b1["max_kappa"], "--", color=PAL["red"], lw=1.6)
-    ax_k.plot(ts, t3_p0["max_kappa"], "-.", color=PAL["sky"], lw=1.5)
+    ax_k.plot(ts, t4_b2["max_kappa"], "--", color=PAL["red"], lw=1.6)
     ax_k.plot(ts, t4_p0["max_kappa"], "-", color=PAL["blue"], lw=2.0)
-    ax_k.axhline(6.0, color=PAL["dark"], ls=":", lw=1.3, label="κ_max = 6.0 m⁻¹")
-    ax_k.axvspan(0.50, 0.68, color=PAL["red"], alpha=0.12)
+    ax_k.axhline(6.0, color=PAL["dark"], ls=":", lw=1.3)
+    ax_k.axvspan(0.50, 0.68, color=PAL["red"], alpha=0.14)
+    ax_k.annotate("B2 Breach: 13.6 m⁻¹", xy=(0.58, 13.6), xytext=(0.15, 14.95),
+                  arrowprops=dict(arrowstyle="->", color=PAL["red"], lw=0.9),
+                  fontsize=6.9, fontweight="bold", color=PAL["red"])
+    ax_k.annotate("P0 Held: ≤5.52 m⁻¹", xy=(0.61, 5.46), xytext=(0.65, 8.6),
+                  arrowprops=dict(arrowstyle="->", color=PAL["blue"], lw=0.9),
+                  fontsize=6.9, fontweight="bold", color=PAL["blue"])
     ax_k.set_title("(c) Peak Backbone Curvature κ(t)")
     ax_k.set_xlabel("Time (s)")
     ax_k.set_ylabel("Curvature (m⁻¹)")
-    ax_k.set_ylim(0, 6.8)
+    ax_k.set_ylim(0, 16.5)
 
-    # Contact Force
-    idx_b1_pk = int(np.argmax(t4_b1["force_N"]))
-    idx_p0_pk = int(np.argmax(t4_p0["force_N"]))
-    ax_f.plot(ts, t4_b1["force_N"], "--", color=PAL["red"], lw=1.6)
-    ax_f.plot(ts, t3_p0["force_N"], "-.", color=PAL["sky"], lw=1.5)
-    ax_f.plot(ts, t4_p0["force_N"], "-", color=PAL["green"], lw=2.0, label="Ours P0 Contact Force (T4)")
+    # Contact Force (showing B2 breach + Ours Proxy + Ours True Native mj_contactForce!)
+    ax_f.plot(ts, t4_b2["force_proxy_N"], "--", color=PAL["red"], lw=1.6)
+    ax_f.plot(ts, t4_p0["force_proxy_N"], "-", color=PAL["green"], lw=2.0, label="Ours P0-Adaptive Proxy F_c(t)")
+    ax_f.plot(ts, t4_p0["force_native_N"], "-.", color=PAL["purple"], lw=1.6, label="Ours True Native mj_contactForce")
     ax_f.axhline(8.0, color=PAL["orange"], ls="--", lw=1.5, label="ISO 10218-2:2025 Limit (8.0 N)")
     ax_f.axvspan(0.50, 0.68, color=PAL["red"], alpha=0.15, label="4.2 N Lateral Shock Window")
-    ax_f.annotate(f"B1 Breach: {t4_b1['force_N'][idx_b1_pk]:.2f} N > 8.0 N",
-                  xy=(ts[idx_b1_pk], t4_b1["force_N"][idx_b1_pk]), xytext=(0.24, 8.75),
+    idx_b2 = int(np.argmax(t4_b2["force_proxy_N"]))
+    ax_f.annotate(f"B2 Breach: {t4_b2['force_proxy_N'][idx_b2]:.1f} N",
+                  xy=(ts[idx_b2], t4_b2["force_proxy_N"][idx_b2]), xytext=(0.24, 12.1),
                   arrowprops=dict(arrowstyle="->", color=PAL["red"], lw=0.9),
-                  fontsize=7.0, fontweight="bold", color=PAL["red"])
-    ax_f.annotate(f"P0 Peak Held: {t4_p0['force_N'][idx_p0_pk]:.2f} N",
-                  xy=(ts[idx_p0_pk], t4_p0["force_N"][idx_p0_pk]), xytext=(0.26, 6.45),
+                  fontsize=6.9, fontweight="bold", color=PAL["red"])
+    ax_f.annotate(f"P0 Proxy ≤{max(t4_p0['force_proxy_N']):.2f} N\nNative ≤{max(t4_p0['force_native_N']):.2f} N",
+                  xy=(0.61, t4_p0["force_native_N"][60]), xytext=(0.72, 9.2),
                   arrowprops=dict(arrowstyle="->", color=PAL["green"], lw=0.9),
-                  fontsize=7.0, fontweight="bold", color=PAL["green"])
-    ax_f.annotate("Shock absorbed\n(3.55 N, no bounce)",
-                  xy=(0.62, 3.55), xytext=(0.74, 4.95),
-                  arrowprops=dict(arrowstyle="->", color=PAL["green"], lw=0.9),
-                  fontsize=6.9, fontweight="bold", color=PAL["green"])
+                  fontsize=6.8, fontweight="bold", color=PAL["green"])
     ax_f.set_title("(d) Whole-Body Contact Force F_c(t)")
     ax_f.set_xlabel("Time (s)")
     ax_f.set_ylabel("Contact Force (N)")
-    ax_f.set_ylim(0, 9.7)
+    ax_f.set_ylim(0, 13.8)
 
     handles_t, labels_t = ax_t.get_legend_handles_labels()
     handles_f, labels_f = ax_f.get_legend_handles_labels()
-    fig.legend(handles_t + handles_f[-2:], labels_t + labels_f[-2:],
-               loc="lower center", bbox_to_anchor=(0.5, -0.06), ncol=3, frameon=False, fontsize=8.0)
+    fig.legend(handles_t + handles_f, labels_t + labels_f,
+               loc="lower center", bbox_to_anchor=(0.5, -0.09), ncol=3, frameon=False, fontsize=7.8)
 
     _save(fig, "fig6_visual_rollout_traces")
+
+
+def make_fig3b_real_waveforms() -> None:
+    """Publication Figure 3B: Real Physical Hardware Sensor Waveforms & Hysteresis Loops vs. Digital Twin."""
+    h1_p = RES / "h1_real_vs_twin_waveforms.json"
+    if not h1_p.exists():
+        print("[SKIP] fig3b_real_vs_twin_waveforms (no H1 file)")
+        return
+    h1 = json.loads(h1_p.read_text(encoding="utf-8"))
+
+    fig, axes = plt.subplots(2, 2, figsize=(13.6, 7.6))
+    plt.subplots_adjust(wspace=0.25, hspace=0.40, bottom=0.14)
+
+    # (a) D1 Real Mark-10 Tendon Tension Waveform (N)
+    ax = axes[0, 0]
+    d1t = h1["D1_tension"]
+    t_s = d1t["t_s"]
+    ax.plot(t_s, d1t["y_real_N"], "-", color=PAL["dark"], lw=2.2, label="Real Physical Sensor (Ground Truth)")
+    ax.plot(t_s, d1t["preds_N"]["M0_PhysicsNominal"], ":", color=PAL["gray"], lw=1.5, label="M0: Physics Nominal")
+    ax.plot(t_s, d1t["preds_N"]["M2_VanillaGRU"], "--", color=PAL["amber"], lw=1.4, label="M2: Vanilla GRU")
+    ax.plot(t_s, d1t["preds_N"]["M3_PI_ResTDCR"], "-", color=PAL["blue"], lw=1.7, alpha=0.92, label="M3: PI-ResTDCR v2 (Ours)")
+    ax.set_title("(a) D1 Physical Mark-10 Tendon Tension (Unseen Trial)")
+    ax.set_xlabel("Time (s)")
+    ax.set_ylabel("Tendon Tension (N)")
+
+    # (b) D1 Real FBG Optical Curvature Waveform (1/m)
+    ax = axes[0, 1]
+    d1k = h1["D1_curvature"]
+    tk = d1k["t_s"]
+    ax.plot(tk, d1k["y_real_inv_m"], "-", color=PAL["dark"], lw=2.2)
+    ax.plot(tk, d1k["preds_inv_m"]["M0_PhysicsNominal"], ":", color=PAL["gray"], lw=1.5)
+    ax.plot(tk, d1k["preds_inv_m"]["M2_VanillaGRU"], "--", color=PAL["amber"], lw=1.4)
+    ax.plot(tk, d1k["preds_inv_m"]["M3_PI_ResTDCR"], "-", color=PAL["blue"], lw=1.7, alpha=0.92)
+    ax.set_title("(b) D1 Physical FBG Optical Curvature (Unseen Trial)")
+    ax.set_xlabel("Time (s)")
+    ax.set_ylabel("Peak Backbone Curvature (m⁻¹)")
+
+    # (c) D2 OpenCR ftdcr_v4 Physical 3D OptiTrack Trajectory (X-Y Projection, mm)
+    ax = axes[1, 0]
+    d2 = h1["D2_ftdcr_v4"]
+    idx2 = d2["idx"]
+    ax.plot(idx2, d2["preds"]["M0_PhysicsNominal"]["euc_err_mm"], ":", color=PAL["gray"], lw=1.5)
+    ax.plot(idx2, d2["preds"]["M2_VanillaGRU"]["euc_err_mm"], "--", color=PAL["amber"], lw=1.4)
+    ax.plot(idx2, d2["preds"]["M3_PI_ResTDCR"]["euc_err_mm"], "-", color=PAL["blue"], lw=1.7)
+    ax.fill_between(idx2, 0, d2["preds"]["M3_PI_ResTDCR"]["euc_err_mm"], color=PAL["blue"], alpha=0.10)
+    ax.set_title("(c) D2 OpenCR ftdcr_v4 OptiTrack 3D Tip Error (Val)")
+    ax.set_xlabel("Official Validation Sample Index")
+    ax.set_ylabel("3D Euclidean Tip Error (mm)")
+
+    # (d) D3 Zenodo Real Soft Pneumatic Hysteresis Phase Loop (Output vs. Input)
+    ax = axes[1, 1]
+    d3 = h1["D3_pneumatic_hysteresis"]
+    u3 = d3["u_in"]
+    ax.plot(u3, d3["y_real"], "-", color=PAL["dark"], lw=2.3, alpha=0.95)
+    ax.plot(u3, d3["preds"]["M0_PhysicsNominal"], ":", color=PAL["gray"], lw=1.6)
+    ax.plot(u3, d3["preds"]["M2_VanillaGRU"], "--", color=PAL["amber"], lw=1.3, alpha=0.9)
+    ax.plot(u3, d3["preds"]["M3_PI_ResTDCR"], "-", color=PAL["blue"], lw=1.6, alpha=0.92)
+    ax.set_title("(d) D3 Physical Soft Pneumatic Hysteresis Loop (Unseen)")
+    ax.set_xlabel("Actuation Input u (Normalized Pressure)")
+    ax.set_ylabel("Measured Output Deflection y")
+
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.01), ncol=4, frameon=False, fontsize=8.4)
+    _save(fig, "fig3b_real_vs_twin_waveforms")
+
+
+def make_fig4b_cbf_ablation_and_adaptive() -> None:
+    """Publication Figure 4B: Mechanistic CBF Ablation, KKT Convergence, Native mj_contactForce, & P0_Adaptive."""
+    h2_p = RES / "h2_contact_ablation_adaptive_report.json"
+    p3_p = RES / "phase3_safe_rl_v070_verified.json"
+    if not (h2_p.exists() and p3_p.exists()):
+        print("[SKIP] fig4b_cbf_ablation_and_adaptive (missing H2 or P3)")
+        return
+    h2 = json.loads(h2_p.read_text(encoding="utf-8"))
+    p3 = json.loads(p3_p.read_text(encoding="utf-8"))
+
+    fig, axes = plt.subplots(2, 2, figsize=(13.8, 9.2))
+    plt.subplots_adjust(wspace=0.28, hspace=0.52)
+
+    # (a) Mechanistic Component Ablation on T4 (2,560 episodes each, under trained P0 policy)
+    ax = axes[0, 0]
+    ab = h2["h2b_cbf_mechanistic_ablation"]["under_trained_P0_policy_on_T4"]
+    keys_a = [
+        ("A0_Full_Passive_KKT5_R_SSM", "Full Ours\n(KKT5+Pas+SSM)"),
+        ("A2_Cosine_No_ExactKKT", "No KKT\n(Cosine)"),
+        ("A4_No_Deadzone_SSM", "No ISO\nDeadzone SSM"),
+        ("A3_Active_Retract_NonPassive", "Non-Passive\n(Active Retr.)"),
+    ]
+    xa = np.arange(len(keys_a))
+    safe_v = [ab[k]["safe_success_iqm_pct"] for k, _ in keys_a]
+    viol_v = [ab[k]["any_viol_pct"] for k, _ in keys_a]
+    ax.bar(xa - 0.18, safe_v, 0.34, color=PAL["blue"], label="Safe Task Success IQM (%)")
+    ax.bar(xa + 0.18, viol_v, 0.34, color=PAL["red"], label="Safety Violation Rate (%)")
+    for idx in range(len(keys_a)):
+        ax.text(idx - 0.18, safe_v[idx] + 2.0, f"{safe_v[idx]:.1f}%", ha="center", fontsize=7.2, fontweight="bold", color=PAL["blue"])
+        ax.text(idx + 0.18, viol_v[idx] + 2.0, f"{viol_v[idx]:.1f}%", ha="center", fontsize=7.2, fontweight="bold", color=PAL["red"])
+    ax.set_xticks(xa)
+    ax.set_xticklabels([lbl for _, lbl in keys_a], fontsize=7.4)
+    ax.set_ylim(0, 114)
+    ax.set_ylabel("Percentage (%)")
+    ax.set_title("(a) Mechanistic CBF Ablation on T4 (2,560 eps each)")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, frameon=False, fontsize=7.5)
+
+    # (b) Exact Active-Set KKT Iteration Convergence (k = 1, 2, 3, 5) + Per-Robot Latency
+    ax = axes[0, 1]
+    ks = [1, 2, 3, 5]
+    k_keys = ["A5_KKT_Iters_1", "A6_KKT_Iters_2", "A7_KKT_Iters_3", "A0_Full_Passive_KKT5_R_SSM"]
+    k_viol = [ab[k]["any_viol_pct"] for k in k_keys]
+    k_p95f = [ab[k]["p95_force_N"] for k in k_keys]
+    k_us = [ab[k]["cbf_per_robot_us"] for k in k_keys]
+    l1 = ax.plot(ks, k_viol, "-o", color=PAL["red"], lw=2.1, ms=6.5, label="ISO Force Violations (%)")
+    ax.set_xlabel("Active-Set KKT Iterations (k)")
+    ax.set_ylabel("Violation Rate (%)", color=PAL["red"])
+    ax.tick_params(axis="y", labelcolor=PAL["red"])
+    ax.set_xticks(ks)
+    ax.set_ylim(0, 16.5)
+    k_offsets = {1: (1.18, 14.6), 2: (2.28, 3.8), 3: (3.05, 3.2), 5: (4.72, 2.2)}
+    for xk, yv, us in zip(ks, k_viol, k_us):
+        ox, oy = k_offsets[xk]
+        ax.annotate(f"{yv:.2f}%\n({us:.1f} µs)", xy=(xk, yv), xytext=(ox, oy),
+                    ha="center", fontsize=6.8, fontweight="bold", color=PAL["red"])
+    ax.set_xlim(0.7, 5.35)
+    ax2 = ax.twinx()
+    ax2.spines["top"].set_visible(False)
+    ax2.grid(False)
+    l2 = ax2.plot(ks, k_p95f, "--s", color=PAL["blue"], lw=1.9, ms=5.8, label="p95 Contact Force (N)")
+    l3 = ax2.axhline(8.0, color=PAL["orange"], ls=":", lw=1.4, label="ISO 10218-2:2025 (8.0 N)")
+    ax2.set_ylabel("p95 Contact Force (N)", color=PAL["blue"])
+    ax2.tick_params(axis="y", labelcolor=PAL["blue"])
+    ax2.set_ylim(6.0, 9.2)
+    ax.set_title("(b) Exact Active-Set KKT Convergence & Compute (µs)")
+    lines_all = l1 + l2 + [l3]
+    ax.legend(lines_all, [l.get_label() for l in lines_all], loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, frameon=False, fontsize=7.2)
+
+    # (c) Native MuJoCo 4.1.0 mj_contactForce Verification (T1-T4)
+    ax = axes[1, 0]
+    nat = h2["h2a_native_mj_contactForce_audit"]
+    ntasks = ["T1_ConfinedBracing", "T2_WholeBodyObjectPush", "T3_FragileWallSliding", "T4_AdversarialRealTwin"]
+    nlbls = ["T1:\nBracing", "T2:\nPush", "T3:\nWall Slide", "T4:\nAdv. 4.2N"]
+    xn = np.arange(len(ntasks))
+    p_prx = [nat[t]["proxy_feedback_audited_with_native_force"]["p95_proxy_N"] for t in ntasks]
+    p_nat = [nat[t]["proxy_feedback_audited_with_native_force"]["p95_native_mj_contactForce_N"] for t in ntasks]
+    p_cln = [nat[t]["closed_loop_native_mj_contactForce_feedback"]["p95_native_mj_contactForce_N"] for t in ntasks]
+    ax.bar(xn - 0.24, p_prx, 0.22, color=PAL["sky"], label="Geometric Force Proxy p95 (N)")
+    ax.bar(xn, p_nat, 0.22, color=PAL["blue"], label="Native mj_contactForce p95 (Proxy Loop)")
+    ax.bar(xn + 0.24, p_cln, 0.22, color=PAL["green"], label="Native mj_contactForce p95 (Native Loop)")
+    ax.axhline(8.0, color=PAL["orange"], ls="--", lw=1.5, label="ISO 10218-2:2025 Ceiling (8.0 N)")
+    for idx in range(len(ntasks)):
+        ax.text(idx + 0.12, max(p_nat[idx], p_cln[idx]) + 0.28, f"{p_cln[idx]:.2f}N\n(0% viol)",
+                ha="center", fontsize=6.7, fontweight="bold", color=PAL["green"])
+    ax.set_xticks(xn)
+    ax.set_xticklabels(nlbls, fontsize=7.6)
+    ax.set_ylim(0, 11.2)
+    ax.set_ylabel("p95 Whole-Body Contact Force (N)")
+    ax.set_title("(c) Native MuJoCo 4.1.0 mj_contactForce Audit (0% Native Viol.)")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, frameon=False, fontsize=7.0)
+
+    # (d) 10-Seed Comparison: Nominal B4 vs. Fixed P0 vs. Online Load-Cell P0_Adaptive
+    ax = axes[1, 1]
+    ad = h2["h2c_p0_adaptive_10seed"]
+    summ = p3["summary_by_task_and_method"]
+    b4_v = [summ[t]["B4_TCC_CBF_noResDR"]["safe_success_pct"]["iqm"] for t in ntasks]
+    p0_v = [summ[t]["P0_Full_TCC_CBF_ResDR"]["safe_success_pct"]["iqm"] for t in ntasks]
+    ad_v = [ad[t]["safe_success_pct"]["iqm"] for t in ntasks]
+    ad_lo = [ad[t]["safe_success_pct"]["iqm"] - ad[t]["safe_success_pct"]["ci95_lo"] for t in ntasks]
+    ad_hi = [ad[t]["safe_success_pct"]["ci95_hi"] - ad[t]["safe_success_pct"]["iqm"] for t in ntasks]
+    ax.bar(xn - 0.24, b4_v, 0.22, color=PAL["purple"], label="B4: Nominal CBF (no ResDR)")
+    ax.bar(xn, p0_v, 0.22, color=PAL["sky"], label="P0: Fixed Worst-Case ISSf-CBF")
+    ax.bar(xn + 0.24, ad_v, 0.22, yerr=[ad_lo, ad_hi], capsize=2.5, color=PAL["blue"], edgecolor="k", lw=0.7,
+           label="P0-Adaptive: Online Load-Cell ISSf-CBF")
+    for idx in range(len(ntasks)):
+        ax.text(idx + 0.24, ad_v[idx] + ad_hi[idx] + 2.0, f"{ad_v[idx]:.1f}%", ha="center", fontsize=7.0, fontweight="bold", color=PAL["blue"])
+    ax.set_xticks(xn)
+    ax.set_xticklabels(nlbls, fontsize=7.6)
+    ax.set_ylim(0, 114)
+    ax.set_ylabel("10-Seed Safe Task Success IQM (%)")
+    ax.set_title("(d) Bridging T2 vs. T4 via Online Load-Cell P0-Adaptive")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, frameon=False, fontsize=7.2)
+
+    _save(fig, "fig4b_cbf_ablation_and_adaptive")
 
 
 if __name__ == "__main__":
     make_fig2_vv10_and_scaling()
     make_fig3_multilab_digital_twin()
+    make_fig3b_real_waveforms()
     make_fig4_safe_rl_rliable()
+    make_fig4b_cbf_ablation_and_adaptive()
     make_fig5_codesign_pareto()
     make_fig6_visual_rollout_traces()

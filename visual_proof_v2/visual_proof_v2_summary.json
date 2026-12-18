@@ -1,0 +1,57 @@
+{
+  "T1_ConfinedBracing": {
+    "mp4_bytes": 77977,
+    "b2_peak_T": 14.028,
+    "b2_peak_k": 6.324,
+    "b2_peak_F": 1.502,
+    "b2_min_dist": 8.16,
+    "p0_peak_T": 8.32,
+    "p0_peak_k": 4.032,
+    "p0_peak_F": 0.157,
+    "p0_peak_F_nat": 1.784,
+    "p0_min_dist": 16.05
+  },
+  "T2_WholeBodyObjectPush": {
+    "mp4_bytes": 118996,
+    "b2_peak_T": 15.765,
+    "b2_peak_k": 4.004,
+    "b2_peak_F": 6.047,
+    "b2_min_dist": 8.62,
+    "p0_peak_T": 10.32,
+    "p0_peak_k": 5.351,
+    "p0_peak_F": 4.401,
+    "p0_peak_F_nat": 2.465,
+    "p0_min_dist": 15.26
+  },
+  "T3_FragileWallSliding": {
+    "mp4_bytes": 107435,
+    "b2_peak_T": 15.001,
+    "b2_peak_k": 12.679,
+    "b2_peak_F": 11.707,
+    "b2_min_dist": 2.32,
+    "p0_peak_T": 11.64,
+    "p0_peak_k": 5.073,
+    "p0_peak_F": 7.611,
+    "p0_peak_F_nat": 2.199,
+    "p0_min_dist": 14.87
+  },
+  "T4_AdversarialRealTwin": {
+    "mp4_bytes": 112453,
+    "b2_peak_T": 14.092,
+    "b2_peak_k": 13.6,
+    "b2_peak_F": 12.086,
+    "b2_min_dist": 4.42,
+    "p0_peak_T": 11.529,
+    "p0_peak_k": 5.516,
+    "p0_peak_F": 6.55,
+    "p0_peak_F_nat": 5.35,
+    "p0_min_dist": 13.27
+  },
+  "Phase4_Uniform_vs_CoDesigned": {
+    "mp4_bytes": 127958,
+    "uniform_min_dist": 19.66,
+    "uniform_peak_F": 4.927,
+    "codesign_min_dist": 13.98,
+    "codesign_peak_F": 6.642
+  }
+}
