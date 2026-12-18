@@ -14,6 +14,7 @@ Compares the Co-Designed Pareto front directly against 3 fixed Uniform-Stiffness
 """
 from __future__ import annotations
 
+import gc
 import json
 import os
 import time
@@ -72,10 +73,16 @@ def _eval_morphology(
             task, n_envs=256, spec=spec, cbf_cfg=cbf_cfg, device=device, seed=seed,
         )
         env.configure_regime(use_resdr=True, adversarial=False, seed=seed)
-        pol = train_ppo_gpu(env, apply_cbf=True, robust_cbf=True, use_lagrangian=False, n_iters=55, rollout_len=24, seed=seed)
+        pol = train_ppo_gpu(env, apply_cbf=True, robust_cbf=True, use_lagrangian=False, n_iters=65, rollout_len=24, seed=seed)
         env.configure_regime(use_resdr=True, adversarial=False, seed=seed + 500)
         ev = evaluate_policy_rollout(env, pol, apply_cbf=True, robust_cbf=True)
         metrics_per_task[task] = ev
+        if task == "T3_FragileWallSliding":
+            env.configure_regime(use_resdr=True, adversarial=True, seed=seed + 777)
+            metrics_per_task["T4_AdversarialRealTwin"] = evaluate_policy_rollout(env, pol, apply_cbf=True, robust_cbf=True)
+        del env, pol
+        gc.collect()
+        torch.cuda.empty_cache()
 
     safe_succ = 0.5 * (
         metrics_per_task["T1_ConfinedBracing"]["safe_success_pct"]
@@ -108,6 +115,7 @@ def _eval_morphology(
         "iso_force_viol_pct": round(iso_viol, 2),
         "t1_safe_success_pct": metrics_per_task["T1_ConfinedBracing"]["safe_success_pct"],
         "t3_safe_success_pct": metrics_per_task["T3_FragileWallSliding"]["safe_success_pct"],
+        "t4_adv_safe_success_pct": metrics_per_task["T4_AdversarialRealTwin"]["safe_success_pct"],
     }
 
 
@@ -130,7 +138,7 @@ def run_phase4(drive_root: str | Path, n_trials: int = 24) -> Dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase4_codesign_v051", phase="Phase_4_CoDesign")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase4_codesign_v071", phase="Phase_4_CoDesign")
     hb.update("started", "phase4_init", note=f"Launching {n_trials}-trial NSGA-II morphology-control co-design")
 
     cbf_cfg = TCCCBFConfig()
@@ -164,7 +172,8 @@ def run_phase4(drive_root: str | Path, n_trials: int = 24) -> Dict[str, Any]:
         l2 = trial.suggest_float("l2", 0.07, 0.13)
         r_dist = trial.suggest_float("r_dist", 0.0085, 0.0145)
         hb.update("running", f"phase4_trial_{trial.number + 1}_of_{n_trials}", note=f"k=({k1:.2f},{k2:.2f},{k3:.2f})")
-        res = _eval_morphology(k1, k2, k3, l1, l2, r_dist, cbf_cfg, device=device, seed=100 + trial.number)
+        # Common random numbers (seed=42) for fair paired morphology comparison against uniform baselines
+        res = _eval_morphology(k1, k2, k3, l1, l2, r_dist, cbf_cfg, device=device, seed=42)
         res["label"] = f"NSGA2_Trial_{trial.number:02d}"
         trial_records.append(res)
         pd.DataFrame(uniform_baselines + trial_records).to_csv(out_dir / "phase4_codesign_trials.csv", index=False)
@@ -195,8 +204,33 @@ def run_phase4(drive_root: str | Path, n_trials: int = 24) -> Dict[str, Any]:
     hv_co = _compute_3d_hypervolume_mc(co_pts, ref_pt)
     hv_gain_pct = round(100.0 * (hv_co - hv_base) / max(hv_base, 1e-6), 2)
 
+    # 3) 5-seed paired confirmation: Best Uniform Baseline vs Top Pareto Knee Co-Designed Morphology
+    best_base = max(uniform_baselines, key=lambda r: r["combined_safe_success_pct"])
+    best_co = max(pareto_rows, key=lambda r: r["combined_safe_success_pct"] - 15.0 * r["curvature_utilization"])
+    confirm_seeds = [42, 43, 44, 45, 46]
+    confirm_results: Dict[str, Any] = {}
+    for tag, row in [("Best_Uniform_Baseline", best_base), ("Top_Pareto_CoDesigned", best_co)]:
+        hb.update("running", f"phase4_5seed_{tag}", note=f"5-seed verification for {row['label']}")
+        seed_runs = [
+            _eval_morphology(row["k1"], row["k2"], row["k3"], row["l1"], row["l2"], row["r_dist"], cbf_cfg, device=device, seed=s)
+            for s in confirm_seeds
+        ]
+        confirm_results[tag] = {
+            "source_label": row["label"],
+            "params": {k: row[k] for k in ("k1", "k2", "k3", "l1", "l2", "l3", "r_dist")},
+            "combined_safe_mean": round(float(np.mean([r["combined_safe_success_pct"] for r in seed_runs])), 2),
+            "combined_safe_std": round(float(np.std([r["combined_safe_success_pct"] for r in seed_runs])), 2),
+            "t1_safe_mean": round(float(np.mean([r["t1_safe_success_pct"] for r in seed_runs])), 2),
+            "t3_safe_mean": round(float(np.mean([r["t3_safe_success_pct"] for r in seed_runs])), 2),
+            "t4_adv_safe_mean": round(float(np.mean([r["t4_adv_safe_success_pct"] for r in seed_runs])), 2),
+            "t4_adv_safe_std": round(float(np.std([r["t4_adv_safe_success_pct"] for r in seed_runs])), 2),
+            "curv_util_mean": round(float(np.mean([r["curvature_utilization"] for r in seed_runs])), 4),
+            "dist_mm_mean": round(float(np.mean([r["mean_min_dist_mm"] for r in seed_runs])), 2),
+            "per_seed": seed_runs,
+        }
+
     report = {
-        "phase": "Phase_4_CoDesign_NSGA2_v0.5.1",
+        "phase": "Phase_4_CoDesign_NSGA2_v0.7.1",
         "elapsed_total_sec": round(time.perf_counter() - t0, 1),
         "n_trials": n_trials,
         "hypervolume_uniform_baselines": hv_base,
@@ -204,6 +238,7 @@ def run_phase4(drive_root: str | Path, n_trials: int = 24) -> Dict[str, Any]:
         "hypervolume_gain_pct": hv_gain_pct,
         "uniform_baselines": uniform_baselines,
         "pareto_optimal_morphologies": pareto_rows,
+        "five_seed_confirmation": confirm_results,
     }
     rp = out_dir / "phase4_codesign_report.json"
     rp.write_text(json.dumps(report, indent=2), encoding="utf-8")
