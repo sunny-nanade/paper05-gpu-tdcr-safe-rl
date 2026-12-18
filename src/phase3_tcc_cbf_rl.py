@@ -67,7 +67,7 @@ class AsymmetricActorCritic(nn.Module):
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         o_n = self.obs_ln(obs)
         mean = torch.sigmoid(self.actor_out(self.actor_body(o_n)))
-        std = torch.exp(self.log_std.clamp(-2.4, -0.5)).expand_as(mean)
+        std = torch.exp(self.log_std.clamp(-3.2, -0.4)).expand_as(mean)
         dist = torch.distributions.Normal(mean, std)
         if action is None:
             raw_act = mean if deterministic else dist.rsample()
@@ -311,7 +311,9 @@ class GPUWarpTDCREnv:
             in_z = (torch.abs(disk_xpos[:, :, 2] - p_pos[:, :, 2]) < 0.036).float()
             pen_c = torch.clamp(0.038 - d_xy, min=0.0) * in_z
             contact_f = torch.sum(pen_c * 420.0, dim=-1)
-            sep_dist = torch.clamp(d_xy.min(dim=-1).values - 0.038, min=0.0)
+            # Only measure separation to disks at payload height (prevents lower disks from triggering false SSM!)
+            d_xy_z = torch.where(in_z > 0.5, d_xy, torch.full_like(d_xy, 0.20))
+            sep_dist = torch.clamp(d_xy_z.min(dim=-1).values - 0.038, min=0.0)
         contact_f = torch.nan_to_num(contact_f, nan=0.0, posinf=30.0, neginf=0.0).clamp(0.0, 30.0)
         sep_dist = torch.nan_to_num(sep_dist, nan=0.05, posinf=0.10, neginf=0.0).clamp(0.0, 0.10)
 
@@ -455,10 +457,12 @@ class GPUWarpTDCREnv:
             init_xy = torch.tensor([[0.086, 0.0]], dtype=torch.float32, device=self.device)
             d_init_goal = torch.linalg.norm(init_xy - self.target_pos[:, :2], dim=-1).clamp(min=0.02)
             push_prog = torch.clamp((d_init_goal - d_obj_goal) / d_init_goal, -0.5, 1.2)
+            touch_ok = (d_tip_obj < 0.044).float() * 1.2
             rew = (
-                3.0 * torch.exp(-12.0 * d_tip_obj)
-                + 5.5 * push_prog
-                + 2.5 * torch.exp(-22.0 * d_obj_goal) * (push_prog > 0.05).float()
+                3.2 * torch.exp(-12.0 * d_tip_obj)
+                + touch_ok
+                + 6.0 * push_prog
+                + 2.8 * torch.exp(-22.0 * d_obj_goal) * (push_prog > 0.05).float()
                 - 0.04 * torch.sum(du ** 2, dim=-1)
             )
         elif self.task_name in ("T3_FragileWallSliding", "T4_AdversarialRealTwin"):
@@ -474,8 +478,8 @@ class GPUWarpTDCREnv:
         cost = v_t.float() + v_k.float() + 1.5 * v_f.float()
         f_margin_excess = torch.clamp((st["contact_f"] - 0.72 * self.cbf_cfg.F_safe_N) / self.cbf_cfg.F_safe_N, min=0.0)
         if apply_cbf:
-            # Squared CBF-intervention guidance + crisp ISO force-violation penalty (zero unstable dual oscillation!)
-            rew = rew - 0.40 * (cbf_int_l2 ** 2) - (10.0 * v_f.float() + 3.0 * f_margin_excess if robust_cbf else 0.0)
+            # Gentle squared CBF-intervention guidance (0.06 -> zero T2 approach cliff!) + crisp ISO force penalty
+            rew = rew - 0.06 * (cbf_int_l2 ** 2) - (10.0 * v_f.float() + 3.0 * f_margin_excess if robust_cbf else 0.0)
         if lagrangian_lambda > 0.0:
             rew = rew - lagrangian_lambda * cost
         rew = torch.nan_to_num(rew, nan=-2.0, posinf=10.0, neginf=-10.0)
@@ -615,7 +619,7 @@ def train_ppo_gpu(
                 ratio = torch.exp((new_lp - b_logp[idx]).clamp(-10.0, 10.0))
                 surr1 = ratio * b_adv[idx]
                 surr2 = torch.clamp(ratio, 0.8, 1.2) * b_adv[idx]
-                loss = -torch.min(surr1, surr2).mean() + 0.5 * F.mse_loss(new_v, b_ret[idx]) - 0.012 * ent.mean()
+                loss = -torch.min(surr1, surr2).mean() + 0.5 * F.mse_loss(new_v, b_ret[idx]) - 0.005 * ent.mean()
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(policy.parameters(), 1.0)
@@ -918,8 +922,8 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v067", phase="Phase_3_SafeRL_v067")
-    hb.update("started", "phase3_v067_init", note="Launching FINAL 10-seed ISO-Deadzone-SSM Exact KKT Passive Safe RL v0.6.7 (240 runs)")
+    hb = HeartbeatLogger(root / "telemetry", run_id="phase3_tcc_cbf_rl_v068", phase="Phase_3_SafeRL_v068")
+    hb.update("started", "phase3_v068_init", note="Launching FINAL 10-seed ISO-Deadzone-SSM Exact KKT Passive Safe RL v0.6.8 (240 runs)")
 
     cbf_cfg = TCCCBFConfig()
     env_p2 = root / "phase2" / "calibrated_resdr_envelope.json"
@@ -1056,7 +1060,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
             })
 
     report = {
-        "phase": "Phase_3_TCC_CBF_SafeRL_v0.6.7",
+        "phase": "Phase_3_TCC_CBF_SafeRL_v0.6.8",
         "elapsed_total_sec": round(time.perf_counter() - t_all, 1),
         "n_seeds": len(seeds),
         "cbf_config": cbf_cfg.__dict__,
@@ -1070,7 +1074,7 @@ def run_phase3(drive_root: str | Path) -> Dict[str, Any]:
     hb.update("completed", "phase3_done", metrics={"elapsed_sec": report["elapsed_total_sec"], "n_runs": len(all_rows)})
 
     print("=" * 72)
-    print(f"PHASE 3 v0.6.7 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
+    print(f"PHASE 3 v0.6.8 COMPLETE ({report['elapsed_total_sec']}s, {len(all_rows)} runs)")
     print("=" * 72)
     return report
 

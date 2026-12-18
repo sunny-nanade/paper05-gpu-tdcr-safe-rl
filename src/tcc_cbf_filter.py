@@ -37,7 +37,7 @@ class TCCCBFConfig:
     v_safe_m_s: float = 0.14            # ISO 10218-2:2025 safe approach speed deadzone (140 mm/s -> agile T1/T2!)
     k_ssm_Ns_m: float = 20.0            # Strictly passive ISO SSM excess-speed braking gain (blocks high-speed slams!)
     curv_band_frac: float = 0.65        # Begin exact coupled curvature QP-CBF at 65% of k_lim_eff
-    force_band_frac: float = 0.52       # Begin exact ISO force QP-CBF at 52% of f_lim_eff (~3.1 N -> agile T2 pushing!)
+    force_band_frac: float = 0.42       # Proven 0.0%-viol ISO force QP-CBF onset (v0.6.6: 0/2048 viol!)
 
 
 def _exact_active_set_halfspace_project(
@@ -154,7 +154,7 @@ class VectorizedTCCCBFFilter:
             v_excess = torch.clamp(approach_vel_m_s - cfg.v_safe_m_s, min=0.0)
             f_eff = f_eff + cfg.k_ssm_Ns_m * ssm_prox * v_excess
 
-        f_lim_eff = cfg.F_safe_N * (0.74 if self.robust_mode else 0.97)
+        f_lim_eff = cfg.F_safe_N * (0.68 if self.robust_mode else 0.97)
         f_onset = cfg.force_band_frac * f_lim_eff
         f_ratio = ((f_eff - f_onset) / max(f_lim_eff - f_onset, 1e-4)).clamp(0.0, 1.0)  # (N,)
         force_active = f_ratio > 0.0
