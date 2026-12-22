@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-18T19:07:18+0530",
+  "timestamp": "2026-12-22T14:31:35+0530",
   "bib_path": "d:\\MPSTME\\AY 26-27 Odd Sem ICA\\Q1_Research_Engine\\Paper_05_Nanade_GPU_Continuum_Robotics\\manuscript\\references.bib",
   "tex_path": "d:\\MPSTME\\AY 26-27 Odd Sem ICA\\Q1_Research_Engine\\Paper_05_Nanade_GPU_Continuum_Robotics\\manuscript\\main.tex",
   "total_checked": 53,
@@ -17,7 +17,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 0,
-      "citations_openalex": 1388
+      "citations_openalex": 1487
     },
     {
       "citekey": "agrawal2010_tendon_sheath",
@@ -33,13 +33,13 @@
     {
       "citekey": "akiba2019_optuna",
       "doi": "10.1145/3292500.3330701",
-      "title": "Optuna: A Next-generation Hyperparameter Optimization Framework",
-      "journal": "",
-      "year": "2019",
+      "title": "Optuna",
+      "journal": "Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery &amp; Data Mining",
+      "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 0,
-      "citations_openalex": 14716
+      "citations_crossref": 9702,
+      "citations_openalex": 15044
     },
     {
       "citekey": "aloi2022_contact_tdcr",
@@ -60,19 +60,19 @@
       "year": 2017,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 2895,
-      "citations_openalex": 4069
+      "citations_crossref": 2908,
+      "citations_openalex": 4240
     },
     {
       "citekey": "ames2019_cbf_theory",
       "doi": "10.23919/ecc.2019.8796030",
       "title": "Control Barrier Functions: Theory and Applications",
-      "journal": "",
-      "year": "2019",
+      "journal": "2019 18th European Control Conference (ECC)",
+      "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 0,
-      "citations_openalex": 3630
+      "citations_crossref": 2057,
+      "citations_openalex": 3842
     },
     {
       "citekey": "bhatia2021_evogym",
@@ -83,7 +83,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 0,
-      "citations_openalex": 150
+      "citations_openalex": 154
     },
     {
       "citekey": "black2018_parallel_continuum",
@@ -93,8 +93,8 @@
       "year": 2018,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 175,
-      "citations_openalex": 193
+      "citations_crossref": 176,
+      "citations_openalex": 195
     },
     {
       "citekey": "brunke2022_safe_learning",
@@ -104,8 +104,8 @@
       "year": 2022,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 867,
-      "citations_openalex": 1519
+      "citations_crossref": 870,
+      "citations_openalex": 1555
     },
     {
       "citekey": "burgner2015_continuum",
@@ -115,8 +115,8 @@
       "year": 2015,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 1547,
-      "citations_openalex": 1808
+      "citations_crossref": 1551,
+      "citations_openalex": 1826
     },
     {
       "citekey": "chen2020_codesign_soft",
@@ -127,7 +127,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 0,
-      "citations_openalex": 77
+      "citations_openalex": 79
     },
     {
       "citekey": "cheng2019_endtoend_safe_rl",
@@ -137,8 +137,8 @@
       "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 517,
-      "citations_openalex": 1072
+      "citations_crossref": 518,
+      "citations_openalex": 1098
     },
     {
       "citekey": "choi2020_rl_cbf",
@@ -149,7 +149,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 168,
-      "citations_openalex": 304
+      "citations_openalex": 308
     },
     {
       "citekey": "coevoet2017_sofa",
@@ -160,7 +160,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 249,
-      "citations_openalex": 311
+      "citations_openalex": 312
     },
     {
       "citekey": "deb2002_nsga2",
@@ -170,8 +170,8 @@
       "year": 2002,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 46221,
-      "citations_openalex": 57096
+      "citations_crossref": 46283,
+      "citations_openalex": 57611
     },
     {
       "citekey": "della_santina2023_soft_control",
@@ -181,8 +181,8 @@
       "year": 2023,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 408,
-      "citations_openalex": 596
+      "citations_crossref": 409,
+      "citations_openalex": 611
     },
     {
       "citekey": "do2014_tendon_hysteresis",
@@ -193,7 +193,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 171,
-      "citations_openalex": 196
+      "citations_openalex": 197
     },
     {
       "citekey": "george_thuruthel2018_control",
@@ -203,8 +203,8 @@
       "year": 2018,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 633,
-      "citations_openalex": 765
+      "citations_crossref": 634,
+      "citations_openalex": 776
     },
     {
       "citekey": "gotelli2026_tdcr_dataset",
@@ -226,7 +226,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 37,
-      "citations_openalex": 54
+      "citations_openalex": 56
     },
     {
       "citekey": "grazioso2019_geometrically",
@@ -237,7 +237,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 228,
-      "citations_openalex": 265
+      "citations_openalex": 266
     },
     {
       "citekey": "gu2024_safe_rl_tpami",
@@ -247,8 +247,8 @@
       "year": 2024,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 435,
-      "citations_openalex": 1016
+      "citations_crossref": 437,
+      "citations_openalex": 1039
     },
     {
       "citekey": "haddadin2016_physical_hri",
@@ -259,7 +259,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 251,
-      "citations_openalex": 354
+      "citations_openalex": 360
     },
     {
       "citekey": "huang2021_elastica",
@@ -270,7 +270,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 31,
-      "citations_openalex": 43
+      "citations_openalex": 45
     },
     {
       "citekey": "ismail2009_boucwen",
@@ -281,7 +281,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 681,
-      "citations_openalex": 840
+      "citations_openalex": 844
     },
     {
       "citekey": "karniadakis2021_piml",
@@ -291,8 +291,8 @@
       "year": 2021,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 10102,
-      "citations_openalex": 14081
+      "citations_crossref": 10158,
+      "citations_openalex": 14505
     },
     {
       "citekey": "kober2013_rl_robotics",
@@ -302,8 +302,8 @@
       "year": 2013,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 2635,
-      "citations_openalex": 4524
+      "citations_crossref": 2637,
+      "citations_openalex": 4609
     },
     {
       "citekey": "kolathaya2019_issf_cbf",
@@ -313,8 +313,8 @@
       "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 350,
-      "citations_openalex": 444
+      "citations_crossref": 352,
+      "citations_openalex": 461
     },
     {
       "citekey": "lasota2017_safe_hri_survey",
@@ -347,7 +347,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 69,
-      "citations_openalex": 100
+      "citations_openalex": 102
     },
     {
       "citekey": "makoviychuk2021_isaac",
@@ -358,7 +358,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 0,
-      "citations_openalex": 2599
+      "citations_openalex": 2649
     },
     {
       "citekey": "marvel2017_ssm_iso",
@@ -368,8 +368,8 @@
       "year": 2017,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 195,
-      "citations_openalex": 251
+      "citations_crossref": 198,
+      "citations_openalex": 263
     },
     {
       "citekey": "mathew2023_sorosim",
@@ -390,8 +390,8 @@
       "year": 2021,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 148,
-      "citations_openalex": 208
+      "citations_crossref": 149,
+      "citations_openalex": 211
     },
     {
       "citekey": "oberkampf2010_vv_book",
@@ -401,8 +401,8 @@
       "year": 2010,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 1002,
-      "citations_openalex": 2266
+      "citations_crossref": 1010,
+      "citations_openalex": 2372
     },
     {
       "citekey": "pathmanathan2017_vv40",
@@ -413,7 +413,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 52,
-      "citations_openalex": 81
+      "citations_openalex": 86
     },
     {
       "citekey": "pinto2018_asymmetric_ac",
@@ -423,8 +423,8 @@
       "year": 2018,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 257,
-      "citations_openalex": 734
+      "citations_crossref": 260,
+      "citations_openalex": 755
     },
     {
       "citekey": "raissi2019_pinn",
@@ -434,8 +434,8 @@
       "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 22440,
-      "citations_openalex": 30123
+      "citations_crossref": 22553,
+      "citations_openalex": 31076
     },
     {
       "citekey": "rao2021_tdcr",
@@ -445,8 +445,8 @@
       "year": 2021,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 224,
-      "citations_openalex": 295
+      "citations_crossref": 225,
+      "citations_openalex": 302
     },
     {
       "citekey": "renda2018_discrete_cosserat",
@@ -457,7 +457,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 344,
-      "citations_openalex": 446
+      "citations_openalex": 449
     },
     {
       "citekey": "robla_gomez2017_safety_iso",
@@ -468,7 +468,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 558,
-      "citations_openalex": 714
+      "citations_openalex": 726
     },
     {
       "citekey": "rucker2011_cosserat",
@@ -478,8 +478,8 @@
       "year": 2011,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 668,
-      "citations_openalex": 795
+      "citations_crossref": 670,
+      "citations_openalex": 805
     },
     {
       "citekey": "rus2015_soft_robots",
@@ -489,8 +489,8 @@
       "year": 2015,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 5742,
-      "citations_openalex": 6690
+      "citations_crossref": 5748,
+      "citations_openalex": 6747
     },
     {
       "citekey": "schulman2017_ppo",
@@ -501,7 +501,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 0,
-      "citations_openalex": 43601
+      "citations_openalex": 44587
     },
     {
       "citekey": "till2019_realtime_cosserat",
@@ -512,7 +512,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 426,
-      "citations_openalex": 530
+      "citations_openalex": 536
     },
     {
       "citekey": "todorov2012_mujoco",
@@ -522,8 +522,8 @@
       "year": 2012,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 3506,
-      "citations_openalex": 9604
+      "citations_crossref": 3539,
+      "citations_openalex": 9842
     },
     {
       "citekey": "villani2018_hrc_survey",
@@ -533,8 +533,8 @@
       "year": 2018,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 1239,
-      "citations_openalex": 1684
+      "citations_crossref": 1244,
+      "citations_openalex": 1732
     },
     {
       "citekey": "wen1976_boucwen",
@@ -544,8 +544,8 @@
       "year": 1976,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 1914,
-      "citations_openalex": 3235
+      "citations_crossref": 1915,
+      "citations_openalex": 3302
     },
     {
       "citekey": "zakka2025_mujoco_playground",
@@ -556,7 +556,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 24,
-      "citations_openalex": 187
+      "citations_openalex": 193
     },
     {
       "citekey": "zeng2020_tossingbot",
@@ -566,8 +566,8 @@
       "year": 2020,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 246,
-      "citations_openalex": 449
+      "citations_crossref": 247,
+      "citations_openalex": 455
     },
     {
       "citekey": "zenodo2025_pneumatic_hysteresis",
@@ -589,7 +589,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 62,
-      "citations_openalex": 167
+      "citations_openalex": 171
     }
   ]
 }

@@ -1,5 +1,5 @@
-- ASME V&V 10 audit of MuJoCo 4.1 TPU TDCRs reaches 20 nm parity and 5.61M steps/s.
-- PI-ResTDCR v2 cuts tension (67%), FBG curvature (88%), and pneumatic errors (97.7%).
-- Passive exact-KKT ISSf-CBF passes 8-way ablation and 0% native mj_contactForce viol.
-- Adaptive load-cell ISSf hits 94.2% (T3) & 90.6% (T4) and nearly doubles T2 push.
-- 48-trial NSGA-II expands Pareto HV +38.6% (10/10 win, p<1e-3) & flags shock overfit.
+- ASME V&V 10 audit of MuJoCo 4.1 TPU TDCRs hits 20 nm parity and 5.61M steps/s.
+- PI-ResTDCR v2 cuts tension (67%), FBG curvature (88%), & pneumatic error (97.7%).
+- Passive active-set QP filter hits 0/240 native mj_contactForce viol. (CI<=1.53%).
+- ResDR + noisy load-cell adaptive filter hold 89% under 0.5N/20ms lag & +10.9pp OOD.
+- Adv-NSGA-II co-design eliminates shock overfit: 95.3% T4 IQM, 0% viol (p=0.002).
