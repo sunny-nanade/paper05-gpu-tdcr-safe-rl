@@ -1,13 +1,24 @@
 {
-  "timestamp": "2026-12-23T16:47:13+0530",
-  "bib_path": "Paper_05_Nanade_GPU_Continuum_Robotics\\manuscript\\references.bib",
-  "tex_path": "Paper_05_Nanade_GPU_Continuum_Robotics\\manuscript\\main.tex",
-  "total_checked": 58,
-  "verified_count": 58,
+  "timestamp": "2026-12-23T20:26:19+0530",
+  "bib_path": "d:\\MPSTME\\AY 26-27 Odd Sem ICA\\Q1_Research_Engine\\Paper_05_Nanade_GPU_Continuum_Robotics\\manuscript\\references.bib",
+  "tex_path": "d:\\MPSTME\\AY 26-27 Odd Sem ICA\\Q1_Research_Engine\\Paper_05_Nanade_GPU_Continuum_Robotics\\manuscript\\main.tex",
+  "total_checked": 71,
+  "verified_count": 71,
   "missing_in_bib": [],
   "errors": [],
   "passed": true,
   "entries": [
+    {
+      "citekey": "achiam2017_cpo",
+      "doi": "10.48550/arxiv.1705.10528",
+      "title": "Constrained Policy Optimization",
+      "journal": "",
+      "year": "2017",
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 0,
+      "citations_openalex": 2358
+    },
     {
       "citekey": "agarwal2021_rliable",
       "doi": "10.48550/arxiv.2108.13264",
@@ -38,7 +49,7 @@
       "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 9730,
+      "citations_crossref": 9734,
       "citations_openalex": 15080
     },
     {
@@ -60,7 +71,7 @@
       "year": 2017,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 2914,
+      "citations_crossref": 2916,
       "citations_openalex": 4251
     },
     {
@@ -170,7 +181,7 @@
       "year": 2002,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 46316,
+      "citations_crossref": 46327,
       "citations_openalex": 57651
     },
     {
@@ -194,6 +205,28 @@
       "published_upgrade_dois": [],
       "citations_crossref": 171,
       "citations_openalex": 197
+    },
+    {
+      "citekey": "du2021_diffpd",
+      "doi": "10.1145/3490168",
+      "title": "DiffPD: Differentiable Projective Dynamics",
+      "journal": "ACM Transactions on Graphics",
+      "year": 2022,
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 102,
+      "citations_openalex": 236
+    },
+    {
+      "citekey": "freeman2021_brax",
+      "doi": "10.48550/arxiv.2106.13281",
+      "title": "{Brax} -- A Differentiable Physics Engine for Large Scale Rigid Body Simulation",
+      "journal": "",
+      "year": "2021",
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 0,
+      "citations_openalex": 812
     },
     {
       "citekey": "gazzola2018_elastica",
@@ -284,6 +317,17 @@
       "citations_openalex": 11
     },
     {
+      "citekey": "hsu2024_safety_filter",
+      "doi": "10.1146/annurev-control-071723-102940",
+      "title": "The Safety Filter: A Unified View of Safety-Critical Control in Autonomous Systems",
+      "journal": "Annual Review of Control, Robotics, and Autonomous Systems",
+      "year": 2024,
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 150,
+      "citations_openalex": 402
+    },
+    {
       "citekey": "ismail2009_boucwen",
       "doi": "10.1007/s11831-009-9031-8",
       "title": "The Hysteresis Bouc-Wen Model, a Survey",
@@ -317,6 +361,17 @@
       "citations_openalex": 153
     },
     {
+      "citekey": "ji2023_safety_gymnasium",
+      "doi": "10.52202/075280-0831",
+      "title": "Safety Gymnasium: A Unified Safe Reinforcement Learning Benchmark",
+      "journal": "Advances in Neural Information Processing Systems 36",
+      "year": 2023,
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 31,
+      "citations_openalex": 307
+    },
+    {
       "citekey": "karniadakis2021_piml",
       "doi": "10.1038/s42254-021-00314-5",
       "title": "Physics-informed machine learning",
@@ -324,7 +379,7 @@
       "year": 2021,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 10191,
+      "citations_crossref": 10199,
       "citations_openalex": 14547
     },
     {
@@ -416,6 +471,28 @@
       "citations_openalex": 137
     },
     {
+      "citekey": "mittal2023_orbit",
+      "doi": "10.1109/lra.2023.3270034",
+      "title": "Orbit: A Unified Simulation Framework for Interactive Robot Learning Environments",
+      "journal": "IEEE Robotics and Automation Letters",
+      "year": 2023,
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 339,
+      "citations_openalex": 845
+    },
+    {
+      "citekey": "mittal2025_isaac_lab",
+      "doi": "10.48550/arxiv.2511.04831",
+      "title": "{Isaac Lab}: A {GPU}-Accelerated Simulation Framework for Multi-Modal Robot Learning",
+      "journal": "",
+      "year": "2025",
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 0,
+      "citations_openalex": 632
+    },
+    {
       "citekey": "naughton2021_elastica_rl",
       "doi": "10.1109/lra.2021.3063698",
       "title": "Elastica: A Compliant Mechanics Environment for Soft Robotic Control",
@@ -449,6 +526,17 @@
       "citations_openalex": 86
     },
     {
+      "citekey": "peng2018_dyn_rand",
+      "doi": "10.1109/icra.2018.8460528",
+      "title": "Sim-to-Real Transfer of Robotic Control with Dynamics Randomization",
+      "journal": "2018 IEEE International Conference on Robotics and Automation (ICRA)",
+      "year": 2018,
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 991,
+      "citations_openalex": 2504
+    },
+    {
       "citekey": "pinto2018_asymmetric_ac",
       "doi": "10.15607/rss.2018.xiv.008",
       "title": "Asymmetric Actor Critic for Image-Based Robot Learning",
@@ -467,7 +555,7 @@
       "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 22603,
+      "citations_crossref": 22618,
       "citations_openalex": 31145
     },
     {
@@ -515,6 +603,17 @@
       "citations_openalex": 806
     },
     {
+      "citekey": "rudin2022_walk_minutes",
+      "doi": "10.48550/arxiv.2109.11978",
+      "title": "Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning",
+      "journal": "",
+      "year": "2022",
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 0,
+      "citations_openalex": 1545
+    },
+    {
       "citekey": "rus2015_soft_robots",
       "doi": "10.1038/nature14543",
       "title": "Design, fabrication and control of soft robots",
@@ -522,7 +621,7 @@
       "year": 2015,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 5749,
+      "citations_crossref": 5752,
       "citations_openalex": 6751
     },
     {
@@ -559,6 +658,28 @@
       "citations_openalex": 7
     },
     {
+      "citekey": "stooke2020_pid_lagrangian",
+      "doi": "10.48550/arxiv.2007.03964",
+      "title": "Responsive Safety in Reinforcement Learning by {PID} {Lagrangian} Methods",
+      "journal": "",
+      "year": "2020",
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 0,
+      "citations_openalex": 684
+    },
+    {
+      "citekey": "thuruthel2019_soft_mbrl",
+      "doi": "10.1109/tro.2018.2878318",
+      "title": "Model-Based Reinforcement Learning for Closed-Loop Dynamic Control of Soft Robotic Manipulators",
+      "journal": "IEEE Transactions on Robotics",
+      "year": 2019,
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 411,
+      "citations_openalex": 512
+    },
+    {
       "citekey": "till2019_realtime_cosserat",
       "doi": "10.1177/0278364919842269",
       "title": "Real-time dynamics of soft and continuum robots based on Cosserat rod models",
@@ -568,6 +689,17 @@
       "published_upgrade_dois": [],
       "citations_crossref": 426,
       "citations_openalex": 537
+    },
+    {
+      "citekey": "tobin2017_domain_rand",
+      "doi": "10.1109/iros.2017.8202133",
+      "title": "Domain randomization for transferring deep neural networks from simulation to the real world",
+      "journal": "2017 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+      "year": 2017,
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 2685,
+      "citations_openalex": 5948
     },
     {
       "citekey": "todorov2012_mujoco",
@@ -590,6 +722,17 @@
       "published_upgrade_dois": [],
       "citations_crossref": 1244,
       "citations_openalex": 1732
+    },
+    {
+      "citekey": "wabersich2023_safety_filters",
+      "doi": "10.1109/mcs.2023.3291885",
+      "title": "Data-Driven Safety Filters: Hamilton-Jacobi Reachability, Control Barrier Functions, and Predictive Methods for Uncertain Systems",
+      "journal": "IEEE Control Systems",
+      "year": 2023,
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 168,
+      "citations_openalex": 361
     },
     {
       "citekey": "wen1976_boucwen",
