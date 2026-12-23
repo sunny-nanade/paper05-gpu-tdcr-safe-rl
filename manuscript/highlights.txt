@@ -1,5 +1,5 @@
-- ASME V&V 10 audit of MuJoCo 4.1 TPU TDCRs hits 20 nm parity and 5.61M steps/s.
-- PI-ResTDCR v2 cuts tension (67%), FBG curvature (88%), & pneumatic error (97.7%).
-- Passive active-set QP filter hits 0/240 native mj_contactForce viol. (CI<=1.53%).
-- ResDR + noisy load-cell adaptive filter hold 89% under 0.5N/20ms lag & +10.9pp OOD.
-- Adv-NSGA-II co-design eliminates shock overfit: 95.3% T4 IQM, 0% viol (p=0.002).
+- ASME V&V 10 audit hits 0.59 mm TPU shape error, 20 nm parity, 3.57M active sps.
+- PI-ResTDCR v2 cuts D1 tension (-9.4%) & D3 hysteresis (-78%) vs matched GRU.
+- Passive KKT-QP filter beats box-clipping (90.2% vs 0% T4) with 0/240 nat. viol.
+- 10-seed OOD & noisy load-cell tests confirm filter-driven safety (<=1.31 pp drop).
+- Held-out radius-aware co-design cuts native buckling (0/240 vs 6/240 uniform).

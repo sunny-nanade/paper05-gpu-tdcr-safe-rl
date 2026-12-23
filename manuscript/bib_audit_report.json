@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-22T14:31:35+0530",
-  "bib_path": "d:\\MPSTME\\AY 26-27 Odd Sem ICA\\Q1_Research_Engine\\Paper_05_Nanade_GPU_Continuum_Robotics\\manuscript\\references.bib",
-  "tex_path": "d:\\MPSTME\\AY 26-27 Odd Sem ICA\\Q1_Research_Engine\\Paper_05_Nanade_GPU_Continuum_Robotics\\manuscript\\main.tex",
-  "total_checked": 53,
-  "verified_count": 53,
+  "timestamp": "2026-12-23T16:47:13+0530",
+  "bib_path": "Paper_05_Nanade_GPU_Continuum_Robotics\\manuscript\\references.bib",
+  "tex_path": "Paper_05_Nanade_GPU_Continuum_Robotics\\manuscript\\main.tex",
+  "total_checked": 58,
+  "verified_count": 58,
   "missing_in_bib": [],
   "errors": [],
   "passed": true,
@@ -17,7 +17,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 0,
-      "citations_openalex": 1487
+      "citations_openalex": 1499
     },
     {
       "citekey": "agrawal2010_tendon_sheath",
@@ -38,8 +38,8 @@
       "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 9702,
-      "citations_openalex": 15044
+      "citations_crossref": 9730,
+      "citations_openalex": 15080
     },
     {
       "citekey": "aloi2022_contact_tdcr",
@@ -60,8 +60,8 @@
       "year": 2017,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 2908,
-      "citations_openalex": 4240
+      "citations_crossref": 2914,
+      "citations_openalex": 4251
     },
     {
       "citekey": "ames2019_cbf_theory",
@@ -71,15 +71,15 @@
       "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 2057,
-      "citations_openalex": 3842
+      "citations_crossref": 2062,
+      "citations_openalex": 3847
     },
     {
       "citekey": "bhatia2021_evogym",
       "doi": "10.48550/arxiv.2201.09863",
-      "title": "Evolution Gym: A Large-Scale Benchmark for Evolving Soft Robots",
+      "title": "{Evolution Gym}: A Large-Scale Benchmark for Evolving Soft Robots",
       "journal": "",
-      "year": "2022",
+      "year": "2021",
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 0,
@@ -104,8 +104,8 @@
       "year": 2022,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 870,
-      "citations_openalex": 1555
+      "citations_crossref": 874,
+      "citations_openalex": 1560
     },
     {
       "citekey": "burgner2015_continuum",
@@ -116,14 +116,14 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 1551,
-      "citations_openalex": 1826
+      "citations_openalex": 1827
     },
     {
       "citekey": "chen2020_codesign_soft",
       "doi": "10.48550/arxiv.2008.04460",
       "title": "Hardware as Policy: Mechanical and Computational Co-Optimization using Deep Reinforcement Learning",
       "journal": "",
-      "year": "2020",
+      "year": "2021",
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 0,
@@ -137,8 +137,8 @@
       "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 518,
-      "citations_openalex": 1098
+      "citations_crossref": 519,
+      "citations_openalex": 1100
     },
     {
       "citekey": "choi2020_rl_cbf",
@@ -160,7 +160,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 249,
-      "citations_openalex": 312
+      "citations_openalex": 313
     },
     {
       "citekey": "deb2002_nsga2",
@@ -170,8 +170,8 @@
       "year": 2002,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 46283,
-      "citations_openalex": 57611
+      "citations_crossref": 46316,
+      "citations_openalex": 57651
     },
     {
       "citekey": "della_santina2023_soft_control",
@@ -181,8 +181,8 @@
       "year": 2023,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 409,
-      "citations_openalex": 611
+      "citations_crossref": 410,
+      "citations_openalex": 613
     },
     {
       "citekey": "do2014_tendon_hysteresis",
@@ -196,6 +196,17 @@
       "citations_openalex": 197
     },
     {
+      "citekey": "gazzola2018_elastica",
+      "doi": "10.1098/rsos.171628",
+      "title": "Forward and inverse problems in the mechanics of soft filaments",
+      "journal": "Royal Society Open Science",
+      "year": 2018,
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 250,
+      "citations_openalex": 325
+    },
+    {
       "citekey": "george_thuruthel2018_control",
       "doi": "10.1089/soro.2017.0007",
       "title": "Control Strategies for Soft Robotic Manipulators: A Survey",
@@ -203,8 +214,8 @@
       "year": 2018,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 634,
-      "citations_openalex": 776
+      "citations_crossref": 635,
+      "citations_openalex": 777
     },
     {
       "citekey": "gotelli2026_tdcr_dataset",
@@ -237,7 +248,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 228,
-      "citations_openalex": 266
+      "citations_openalex": 267
     },
     {
       "citekey": "gu2024_safe_rl_tpami",
@@ -247,8 +258,8 @@
       "year": 2024,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 437,
-      "citations_openalex": 1039
+      "citations_crossref": 441,
+      "citations_openalex": 1050
     },
     {
       "citekey": "haddadin2016_physical_hri",
@@ -259,18 +270,18 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 251,
-      "citations_openalex": 360
+      "citations_openalex": 361
     },
     {
-      "citekey": "huang2021_elastica",
-      "doi": "10.1109/robosoft51838.2021.9479223",
-      "title": "Configuration Tracking for Soft Continuum Robotic Arms Using Inverse Dynamic Control of a Cosserat Rod Model",
-      "journal": "2021 IEEE 4th International Conference on Soft Robotics (RoboSoft)",
-      "year": 2021,
+      "citekey": "hartmann2026_iso10218",
+      "doi": "10.1016/j.rineng.2026.110486",
+      "title": "Evolution of safety requirements in industrial robotics: Comparative analysis of ISO 10218-1/2 (2011 vs. 2025) and integration of ISO/TS 15066",
+      "journal": "Results in Engineering",
+      "year": 2026,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 31,
-      "citations_openalex": 45
+      "citations_crossref": 4,
+      "citations_openalex": 11
     },
     {
       "citekey": "ismail2009_boucwen",
@@ -280,8 +291,30 @@
       "year": 2009,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 681,
-      "citations_openalex": 844
+      "citations_crossref": 683,
+      "citations_openalex": 846
+    },
+    {
+      "citekey": "iso10218_2_2025",
+      "doi": "10.3403/30362063",
+      "title": "Robotics. Safety requirements",
+      "journal": "",
+      "year": "2025",
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 0,
+      "citations_openalex": 0
+    },
+    {
+      "citekey": "iso15066_2016",
+      "doi": "10.3403/30295037",
+      "title": "Robots and robotic devices. Collaborative robots",
+      "journal": "",
+      "year": "2016",
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 31,
+      "citations_openalex": 153
     },
     {
       "citekey": "karniadakis2021_piml",
@@ -291,8 +324,8 @@
       "year": 2021,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 10158,
-      "citations_openalex": 14505
+      "citations_crossref": 10191,
+      "citations_openalex": 14547
     },
     {
       "citekey": "kober2013_rl_robotics",
@@ -302,8 +335,8 @@
       "year": 2013,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 2637,
-      "citations_openalex": 4609
+      "citations_crossref": 2638,
+      "citations_openalex": 4612
     },
     {
       "citekey": "kolathaya2019_issf_cbf",
@@ -313,8 +346,8 @@
       "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 352,
-      "citations_openalex": 461
+      "citations_crossref": 356,
+      "citations_openalex": 466
     },
     {
       "citekey": "lasota2017_safe_hri_survey",
@@ -336,7 +369,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 65,
-      "citations_openalex": 93
+      "citations_openalex": 94
     },
     {
       "citekey": "ma2021_diffaqua",
@@ -352,13 +385,13 @@
     {
       "citekey": "makoviychuk2021_isaac",
       "doi": "10.48550/arxiv.2108.10470",
-      "title": "Isaac Gym: High Performance GPU-Based Physics Simulation For Robot Learning",
+      "title": "{Isaac Gym}: High Performance {GPU}-Based Physics Simulation for Robot Learning",
       "journal": "",
       "year": "2021",
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 0,
-      "citations_openalex": 2649
+      "citations_openalex": 2652
     },
     {
       "citekey": "marvel2017_ssm_iso",
@@ -369,7 +402,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 198,
-      "citations_openalex": 263
+      "citations_openalex": 264
     },
     {
       "citekey": "mathew2023_sorosim",
@@ -380,7 +413,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 86,
-      "citations_openalex": 136
+      "citations_openalex": 137
     },
     {
       "citekey": "naughton2021_elastica_rl",
@@ -391,7 +424,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 149,
-      "citations_openalex": 211
+      "citations_openalex": 213
     },
     {
       "citekey": "oberkampf2010_vv_book",
@@ -401,8 +434,8 @@
       "year": 2010,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 1010,
-      "citations_openalex": 2372
+      "citations_crossref": 1011,
+      "citations_openalex": 2375
     },
     {
       "citekey": "pathmanathan2017_vv40",
@@ -423,8 +456,8 @@
       "year": 2018,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 260,
-      "citations_openalex": 755
+      "citations_crossref": 262,
+      "citations_openalex": 757
     },
     {
       "citekey": "raissi2019_pinn",
@@ -434,8 +467,8 @@
       "year": 2019,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 22553,
-      "citations_openalex": 31076
+      "citations_crossref": 22603,
+      "citations_openalex": 31145
     },
     {
       "citekey": "rao2021_tdcr",
@@ -456,8 +489,8 @@
       "year": 2018,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 344,
-      "citations_openalex": 449
+      "citations_crossref": 345,
+      "citations_openalex": 450
     },
     {
       "citekey": "robla_gomez2017_safety_iso",
@@ -467,8 +500,8 @@
       "year": 2017,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 558,
-      "citations_openalex": 726
+      "citations_crossref": 559,
+      "citations_openalex": 727
     },
     {
       "citekey": "rucker2011_cosserat",
@@ -479,7 +512,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 670,
-      "citations_openalex": 805
+      "citations_openalex": 806
     },
     {
       "citekey": "rus2015_soft_robots",
@@ -489,8 +522,8 @@
       "year": 2015,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 5748,
-      "citations_openalex": 6747
+      "citations_crossref": 5749,
+      "citations_openalex": 6751
     },
     {
       "citekey": "schulman2017_ppo",
@@ -501,7 +534,29 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 0,
-      "citations_openalex": 44587
+      "citations_openalex": 44675
+    },
+    {
+      "citekey": "schwer2007_asme_vv10",
+      "doi": "10.1007/s00366-007-0072-z",
+      "title": "An overview of the PTC 60/V&amp;V 10: guide for verification and validation in computational solid mechanics",
+      "journal": "Engineering with Computers",
+      "year": 2007,
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 82,
+      "citations_openalex": 140
+    },
+    {
+      "citekey": "shentu2026_opencr",
+      "doi": "10.48550/arxiv.2606.22397",
+      "title": "Do Rigid-Body Simulators Dream of Soft Robots? {Learning} Contact-Rich Manipulation for Tendon-Driven Continuum Robots",
+      "journal": "",
+      "year": "2026",
+      "retracted": false,
+      "published_upgrade_dois": [],
+      "citations_crossref": 0,
+      "citations_openalex": 7
     },
     {
       "citekey": "till2019_realtime_cosserat",
@@ -512,7 +567,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 426,
-      "citations_openalex": 536
+      "citations_openalex": 537
     },
     {
       "citekey": "todorov2012_mujoco",
@@ -522,8 +577,8 @@
       "year": 2012,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 3539,
-      "citations_openalex": 9842
+      "citations_crossref": 3544,
+      "citations_openalex": 9888
     },
     {
       "citekey": "villani2018_hrc_survey",
@@ -544,8 +599,8 @@
       "year": 1976,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 1915,
-      "citations_openalex": 3302
+      "citations_crossref": 1916,
+      "citations_openalex": 3306
     },
     {
       "citekey": "zakka2025_mujoco_playground",
@@ -556,7 +611,7 @@
       "retracted": false,
       "published_upgrade_dois": [],
       "citations_crossref": 24,
-      "citations_openalex": 193
+      "citations_openalex": 197
     },
     {
       "citekey": "zeng2020_tossingbot",
@@ -566,8 +621,8 @@
       "year": 2020,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 247,
-      "citations_openalex": 455
+      "citations_crossref": 248,
+      "citations_openalex": 456
     },
     {
       "citekey": "zenodo2025_pneumatic_hysteresis",
@@ -588,8 +643,8 @@
       "year": 2023,
       "retracted": false,
       "published_upgrade_dois": [],
-      "citations_crossref": 62,
-      "citations_openalex": 171
+      "citations_crossref": 64,
+      "citations_openalex": 174
     }
   ]
 }

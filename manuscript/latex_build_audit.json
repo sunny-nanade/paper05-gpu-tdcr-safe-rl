@@ -1,14 +1,9 @@
 {
   "pdf_exists": true,
-  "pages": 21,
+  "pages": 25,
   "undefined_citations": [],
   "undefined_references": [],
-  "bibtex_warnings": [
-    "empty chapter and pages in haddadin2016_physical_hri",
-    "empty pages in zakka2025_mujoco_playground",
-    "empty pages in pinto2018_asymmetric_ac",
-    "empty pages in choi2020_rl_cbf"
-  ],
+  "bibtex_warnings": [],
   "overfull_hbox_gt_8pt": [],
   "clean": true
 }

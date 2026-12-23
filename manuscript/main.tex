@@ -13,6 +13,7 @@
 \usepackage{siunitx}
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do-\do\/\do.\do\_\do0\do1\do2\do3\do4\do5\do6\do7\do8\do9\do a\do b\do c\do d\do e\do f}
 
 \journal{Robotics and Autonomous Systems}
 
@@ -48,7 +49,7 @@
 }
 
 \begin{abstract}
-Soft tendon-driven continuum robots (TDCRs) offer intrinsic compliance for confined inspection and delicate whole-body manipulation, yet scaling physics-faithful contact-rich reinforcement learning (RL) and morphology co-design has remained bottlenecked by slow CPU Cosserat solvers, unverified GPU contact approximations, severe tendon--sheath hysteresis, and safety breaches under external shocks. This work presents a fully reproducible GPU verification, calibration, safety-filtered RL, and co-design framework in \textsc{MuJoCo}~4.1.0 and \textsc{MuJoCo~Warp}~4.1.0 executed on a single NVIDIA~L4 GPU without proprietary hardware. First, under ASME~V\&V~10 across 1,000 \textsc{SoRoSim} static equilibria, 20 dynamic trajectories, three backends (\textsc{CPU}, \textsc{Warp}, \textsc{MJX}), and 4,096 worlds, 3D-printed TPU backbones (70~MPa) converge to 1.155~mm (0.289\%~$L$) with zero divergences and 0.00011~mm CPU--Warp parity, whereas 200~GPa spring steel exposes \texttt{float32} ill-conditioning at $N \ge 35$ and \textsc{MJX}~4.1.0 lacks \texttt{(cylinder, box)} kernels---establishing \texttt{capsule+elliptic} \textsc{Warp} models as the sole verified high-throughput kernel reaching 5.61~million steps/s (133.6$\times$) for 1-segment and 2.37--2.41~million steps/s (127.6$\times$--140.5$\times$) for 3-segment 9-tendon/45-DoF TDCRs. Second, our physics-informed residual hysteresis twin (\textsc{PI-ResTDCR~v2}) reduces RMSE across three independent physical laboratory datasets: Gotelli~et~al.\ (67.1\% tension, 88.2\% FBG curvature), OpenCR 9-tendon prototypes (\texttt{ftdcr\_v4}: 74.2\%, \texttt{ftdcr\_v6}: 71.8\%), and a 240,001-sample soft pneumatic corpus (97.7\%, $-86.0\%$ vs.\ GRU, $p = 2.56 \times 10^{-18}$), while transparently reporting small-sample leave-one-trial-out ties. Third, embedding hardware bounds into a strictly passive, CBF-inspired active-set KKT quadratic-program safety filter (\textsc{ISSf-TCC-CBF}) informed by ISO~10218-2:2025 SSM+PFL with a D1-grounded 8.0~N fragile ceiling, 280 isolated 10-seed evaluations achieve 90.17\% safe IQM on zero-shot adversarial \texttt{T4} (4.2~N shock; 0.0\% $T$, 0.0\% $\kappa$, 0.55\% $F$ violations), unanimously beating five baselines (one-sided $p_{\mathrm{Holm}} = 0.0049$; two-sided floor $0.0098$). Three-regime ablations (frozen \textsc{P0}/\textsc{B2} and retrained 3-seed) confirm passivity and deadzone SSM causality; beyond-bound OOD sweeps ($\rho \le 1.40$, $5.2\,\mathrm{N}$) prove ResDR adds $+10.94$~pp over a matched-$\rho$ filter ($3.4\times$ fewer tension breaches); 240-episode/task CPU audits confirm 0/240 native \texttt{mj\_contactForce} violations (95\% Clopper--Pearson CI $[0.00, 1.53]\%$) and $\Delta t = 1\,\mathrm{ms}$ vs.\ $2\,\mathrm{ms}$ closed-loop invariance ($94.06\%$ vs.\ $94.06\%$); and noisy/delayed load-cell \textsc{P0\_Adaptive} nearly doubles \texttt{T2} ($26.95\% \to 51.24\%$) while holding $89.06\%$ on \texttt{T4} under $0.50\,\mathrm{N}$ noise and $20\,\mathrm{ms}$ lag. Finally, 48-trial \textsc{NSGA-II} co-design expands non-degenerate 3D Pareto HV $+35.90\%$ over uniform backbones ($0.5365 \to 0.7291$, $+1.51\%$ over equal-budget 48-trial random search). Unified 10-seed two-sided Wilcoxon audits expose \texttt{Trial\_34}'s curvature overfitting ($74.8\%$ \texttt{T4} $\kappa$ breaches), verify shock-resilient inverted and monotonic profiles ($88.5\%\text{--}92.7\%$), and prove adversarial-in-the-loop \textsc{NSGA-II} eliminates overfitting ($95.31\%$ \texttt{T4} IQM, $0.00\%$ violations across all 10 seeds, two-sided $p=0.00195$).
+Soft tendon-driven continuum robots (TDCRs) offer intrinsic compliance for confined inspection and delicate whole-body manipulation, yet scaling physics-faithful contact-rich reinforcement learning (RL) and morphology co-design remains constrained by slow CPU Cosserat solvers, unverified GPU contact kernels, tendon--sheath hysteresis, and contact-shock safety breaches. This paper introduces a reproducible four-phase GPU verification, multi-laboratory calibration, safety-filtered RL, and co-design framework in \textsc{MuJoCo}~4.1.0 and \textsc{MuJoCo~Warp}~4.1.0 executed on a single NVIDIA~L4 GPU without proprietary hardware. First, under ASME~V\&V~10 across 1,000 \textsc{SoRoSim} equilibria, 20 dynamic trajectories, 12 three-backend contact combinations, and 4,096 worlds, compliant TPU backbones (70~MPa) converge to 1.155~mm tip error (0.590~mm base-anchored shape RMSE, 0.147\%~$L$) with zero divergences and 20~nm \texttt{capsule+elliptic} CPU--\textsc{Warp} parity, reaching 1.38--3.57M active-contact steps/s ($117\times\text{--}141\times$ vs.\ 1-thread CPU), whereas 200~GPa steel exposes \texttt{float32} ill-conditioning and \textsc{MJX}~4.1.0 lacks \texttt{(cylinder, box)} kernels. Second, our Bouc--Wen residual twin (\textsc{PI-ResTDCR~v2}) significantly improves strongly hysteretic laboratory datasets over exact closed-form OLS and a larger loss-matched GRU (D1 tension: $-9.4\%$ vs.\ matched GRU, $p=1.3\times10^{-6}$; D3 pneumatic: $-78.0\%$, $p=4.0\times10^{-18}$), while transparently reporting quasi-static/LOTO parity and trails. Third, embedding hardware bounds into a strictly passive active-set QP safety filter (\textsc{ISSf-TCC-CBF}, 8.0~N D1-grounded ceiling, ISO~10218-2:2025-informed deadzone SSM+PFL), 320 10-seed runs reach 90.17\% safe IQM under a 4.49~N adversarial shock (\texttt{T4}, 0.0\%~$T/\kappa$, 0.55\%~$F$ breaches), beating five core baselines ($p_{\mathrm{Holm}}=0.0049$) and a box+slew-clip control (0.0\% on \texttt{T3}/\texttt{T4}), with 0/240 native \texttt{mj\_contactForce} and post-step curvature breaches (95\% CI $\le 1.53\%$) and 10-seed OOD audits confirming filter-driven robustness. Finally, held-out 9-seed radius-aware co-design audits prove variable-stiffness profiles eliminate native buckling (0/240 vs.\ 6/240 uniform; 86.8--92.0\% \texttt{T4} IQM) while mapping proxy-radius exploitation and cross-axis shock limits.
 \end{abstract}
 
 \begin{keyword}
@@ -72,32 +73,32 @@ Soft continuum robotics \sep Tendon-driven continuum robots \sep GPU physics ver
 ]
 
 % Level 1: ASME V&V 10 GPU Verification
-\node[box=pblue, minimum width=3.90cm] (L1) at (0,0) {};
+\node[box=pblue, minimum width=3.95cm] (L1) at (0,0) {};
 \node[above=2pt of L1.north, font=\sffamily\scriptsize\bfseries, color=pblue] {PHASE 1: ASME V\&V~10};
-\node[subbox=pblue, text width=3.45cm] (L1a) at (0, 0.54) {\textbf{Cosserat Statics \& Dyn.}\\1,000 SoRoSim + 20 Traj.};
-\node[subbox=pblue, text width=3.45cm] (L1b) at (0,-0.54) {\textbf{3-Backend \& 4K Scaling}\\CPU / Warp / MJX (5.61M sps)};
+\node[subbox=pblue, text width=3.50cm] (L1a) at (0, 0.54) {\textbf{Cosserat Statics \& Dyn.}\\1,000 SoRoSim (0.59~mm shape)};
+\node[subbox=pblue, text width=3.50cm] (L1b) at (0,-0.54) {\textbf{3-Backend \& Active 4K}\\20~nm parity; 1.4--3.6M active};
 
 % Level 2: Multi-Lab Residual Digital Twin
 \node[box=pgreen, minimum width=4.05cm] (L2) at (5.35,0) {};
 \node[above=2pt of L2.north, font=\sffamily\scriptsize\bfseries, color=pgreen] {PHASE 2: MULTI-LAB TWIN};
 \node[subbox=pgreen, text width=3.60cm] (L2a) at (5.35, 0.54) {\textbf{3 Physical Lab Datasets}\\D1 (Gotelli) $\cdot$ D2 (OpenCR) $\cdot$ D3};
-\node[subbox=pgreen, text width=3.60cm] (L2b) at (5.35,-0.54) {\textbf{PI-ResTDCR~v2 Calibration}\\Bouc--Wen + ResDR Envelope};
+\node[subbox=pgreen, text width=3.60cm] (L2b) at (5.35,-0.54) {\textbf{PI-ResTDCR~v2 Calibration}\\vs.\ Exact OLS \& Matched GRU};
 
 % Level 3: Exact-KKT ISSf-TCC-CBF Safe RL
 \node[box=porange, minimum width=4.45cm] (L3) at (10.95,0) {};
 \node[above=2pt of L3.north, font=\sffamily\scriptsize\bfseries, color=porange] {PHASE 3: SAFETY-FILTERED RL};
-\node[subbox=porange, text width=4.00cm] (L3a) at (10.95, 0.54) {\textbf{Asymmetric PPO (256 Worlds)}\\Privileged Critic + Calibrated ResDR};
-\node[subbox=porange, text width=4.00cm] (L3b) at (10.95,-0.54) {\textbf{Active-Set QP \& Adaptive Filter}\\3-Regime Ablation + 240-Ep Native};
+\node[subbox=porange, text width=4.00cm] (L3a) at (10.95, 0.54) {\textbf{Asymmetric PPO (320 Runs)}\\Core + B6 BoxClip + Adaptive};
+\node[subbox=porange, text width=4.00cm] (L3b) at (10.95,-0.54) {\textbf{Passive KKT-QP \& 240-Ep Audit}\\3-Regime, 10-Sd OOD, 0/240 Nat.};
 
 % Level 4: NSGA-II Co-Design & Visual Audit
 \node[box=ppurple, minimum width=4.05cm] (L4) at (16.55,0) {};
 \node[above=2pt of L4.north, font=\sffamily\scriptsize\bfseries, color=ppurple] {PHASE 4: CO-DESIGN \& AUDIT};
-\node[subbox=ppurple, text width=3.60cm] (L4a) at (16.55, 0.54) {\textbf{Nominal \& Adv.\ NSGA-II}\\Rand-48 Control + 10-Seed Audit};
-\node[subbox=ppurple, text width=3.60cm] (L4b) at (16.55,-0.54) {\textbf{OOD, $\Delta t$ Parity \& 5$\times$ Videos}\\$\rho{\le}1.40$, Noisy Sensors, 3D EGL};
+\node[subbox=ppurple, text width=3.60cm] (L4a) at (16.55, 0.54) {\textbf{Radius-Aware 9-Seed Audit}\\Nom./Adv.\ NSGA-II vs.\ Taper};
+\node[subbox=ppurple, text width=3.60cm] (L4b) at (16.55,-0.54) {\textbf{OOD Shocks, $\Delta t$ \& 5 Videos}\\5.56~N / Cross-Axis + 0/240 Nat.};
 
 % Bottom Safety Invariants Bus (clean vertical separation below boxes)
 \node[draw=pgray!70, fill=gray!8, rounded corners=3pt, text width=19.8cm, align=center, inner sep=5.5pt, font=\sffamily\scriptsize] (LOOP) at (8.28,-2.15)
-{\textbf{Hardware-Grounded Safety Bounds:} \;
+{\textbf{Hardware-Grounded Engineering Ceilings:} \;
 Tendon Tension $T_i \in [0.5, 12.0]\,\mathrm{N}$ (D1 max $11.18\,\mathrm{N}$) \;$\cap$\;
 Backbone Curvature $\kappa_s \le 6.0\,\mathrm{m}^{-1}$ (D1 max $5.34\,\mathrm{m}^{-1}$)\\
 $\cap$\; Fragile-Contact Ceiling $F_c \le 8.0\,\mathrm{N}$ (D1-grounded; ISO~10218-2:2025-informed Deadzone SSM + Passive PFL structure)};
@@ -114,7 +115,7 @@ $\cap$\; Fragile-Contact Ceiling $F_c \le 8.0\,\mathrm{N}$ (D1-grounded; ISO~102
 
 \end{tikzpicture}%
 }
-\caption{End-to-end architecture of the proposed GPU-accelerated soft tendon-driven continuum robotics (TDCR) pipeline in \textsc{MuJoCo}~4.1.0. Phase~1 verifies discrete Cosserat accuracy, cross-backend contact parity, and 4,096-world GPU scaling under ASME~V\&V~10. Phase~2 calibrates a physics-informed Bouc--Wen residual hysteresis digital twin (\textsc{PI-ResTDCR~v2}) across three independent physical laboratory datasets (D1--D3) to extract bounded domain randomization (ResDR) ranges and hardware safety limits. Phase~3 couples an asymmetric actor--critic policy with a strictly passive, CBF-inspired active-set KKT quadratic-program safety filter (\textsc{ISSf-TCC-CBF}) informed by ISO~10218-2:2025 Clause~5.10/Annex~M with a D1-grounded 8.0~N fragile-contact ceiling, audited across 3-regime ablations, beyond-bound OOD stress, noisy/delayed sensors, and 240-episode native \texttt{mj\_contactForce} checks. Phase~4 evaluates nominal and adversarial-in-the-loop \textsc{NSGA-II} co-design against an equal-budget 48-trial random-search control with unified 10-seed confirmation and five unobstructed 3D rollout videos.}
+\caption{End-to-end architecture of the proposed GPU-accelerated soft tendon-driven continuum robotics (TDCR) pipeline in \textsc{MuJoCo}~4.1.0. Phase~1 verifies discrete Cosserat accuracy ($0.590\,\mathrm{mm}$ base-anchored shape RMSE), 12-combo cross-backend contact parity ($20\,\mathrm{nm}$), and active-contact 4,096-world GPU scaling under ASME~V\&V~10. Phase~2 calibrates a physics-informed Bouc--Wen residual hysteresis digital twin (\textsc{PI-ResTDCR~v2}) across three independent physical laboratory datasets (D1--D3) against exact closed-form OLS and a larger loss-matched GRU to ground operating safety ceilings and ResDR bounds. Phase~3 couples an asymmetric actor--critic policy with a strictly passive active-set KKT quadratic-program safety filter (\textsc{ISSf-TCC-CBF}) audited across 320 runs (including matched \textsc{B6\_BoxClip}), 3-regime ablations, 10-seed OOD stress, noisy/delayed sensors, and 240-episode native \texttt{mj\_contactForce} checks. Phase~4 conducts strictly held-out 9-seed radius-aware co-design audits across seven morphologies (including hand-tapered, nominal, and shock-optimized designs) under severe/cross-axis OOD shocks, 240-ep native force verification, and five 3D rollout videos.}
 \label{fig:architecture}
 \end{figure*}
 
