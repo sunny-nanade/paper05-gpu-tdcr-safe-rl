@@ -1,0 +1,377 @@
+{
+  "module": "R4_PostHoc_Deterministic_Statistical_Audit_v5_1",
+  "phase3_10seed_paired_wilcoxon": {
+    "T1_ConfinedBracing": {
+      "B6_Unshaped_vs_B6_MatchedReward": {
+        "n": 10,
+        "mean_a": 68.4,
+        "mean_b": 87.7,
+        "mean_diff_pp": -19.3,
+        "wins_a_over_b": 1,
+        "losses_a_vs_b": 9,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0273438
+      },
+      "P0_Adapt_Matched_vs_B6_MatchedReward": {
+        "n": 10,
+        "mean_a": 79.3,
+        "mean_b": 87.7,
+        "mean_diff_pp": -8.4,
+        "wins_a_over_b": 2,
+        "losses_a_vs_b": 8,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0644531
+      }
+    },
+    "T2_WholeBodyObjectPush": {
+      "B6_Unshaped_vs_B6_MatchedReward": {
+        "n": 10,
+        "mean_a": 92.15,
+        "mean_b": 57.19,
+        "mean_diff_pp": 34.96,
+        "wins_a_over_b": 9,
+        "losses_a_vs_b": 1,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.00585938
+      },
+      "P0_Adapt_Matched_vs_B6_MatchedReward": {
+        "n": 10,
+        "mean_a": 47.58,
+        "mean_b": 57.19,
+        "mean_diff_pp": -9.61,
+        "wins_a_over_b": 4,
+        "losses_a_vs_b": 6,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.375
+      }
+    },
+    "T3_FragileWallSliding": {
+      "B6_Unshaped_vs_B6_MatchedReward": {
+        "n": 10,
+        "mean_a": 18.12,
+        "mean_b": 0.0,
+        "mean_diff_pp": 18.12,
+        "wins_a_over_b": 2,
+        "losses_a_vs_b": 0,
+        "ties": 8,
+        "wilcoxon_p_two_sided": 0.5
+      },
+      "P0_Adapt_Matched_vs_B6_MatchedReward": {
+        "n": 10,
+        "mean_a": 75.86,
+        "mean_b": 0.0,
+        "mean_diff_pp": 75.86,
+        "wins_a_over_b": 10,
+        "losses_a_vs_b": 0,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.00195312
+      },
+      "P0_10seed_vs_B6_Unshaped": {
+        "n": 10,
+        "mean_a": 86.21,
+        "mean_b": 18.12,
+        "mean_diff_pp": 68.09,
+        "wins_a_over_b": 9,
+        "losses_a_vs_b": 1,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.00585938
+      },
+      "P0_10seed_vs_B6_MatchedReward": {
+        "n": 10,
+        "mean_a": 86.21,
+        "mean_b": 0.0,
+        "mean_diff_pp": 86.21,
+        "wins_a_over_b": 10,
+        "losses_a_vs_b": 0,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.00195312
+      },
+      "P0_Adapt_Matched_vs_P0_10seed": {
+        "n": 10,
+        "mean_a": 75.86,
+        "mean_b": 86.21,
+        "mean_diff_pp": -10.35,
+        "wins_a_over_b": 6,
+        "losses_a_vs_b": 4,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.921875
+      }
+    },
+    "T4_AdversarialRealTwin": {
+      "B6_Unshaped_vs_B6_MatchedReward": {
+        "n": 10,
+        "mean_a": 8.79,
+        "mean_b": 0.0,
+        "mean_diff_pp": 8.79,
+        "wins_a_over_b": 1,
+        "losses_a_vs_b": 0,
+        "ties": 9,
+        "wilcoxon_p_two_sided": 1.0
+      },
+      "P0_Adapt_Matched_vs_B6_MatchedReward": {
+        "n": 10,
+        "mean_a": 90.51,
+        "mean_b": 0.0,
+        "mean_diff_pp": 90.51,
+        "wins_a_over_b": 10,
+        "losses_a_vs_b": 0,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.00195312
+      },
+      "P0_10seed_vs_B6_Unshaped": {
+        "n": 10,
+        "mean_a": 90.66,
+        "mean_b": 8.79,
+        "mean_diff_pp": 81.87,
+        "wins_a_over_b": 10,
+        "losses_a_vs_b": 0,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.00195312
+      },
+      "P0_10seed_vs_B6_MatchedReward": {
+        "n": 10,
+        "mean_a": 90.66,
+        "mean_b": 0.0,
+        "mean_diff_pp": 90.66,
+        "wins_a_over_b": 10,
+        "losses_a_vs_b": 0,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.00195312
+      },
+      "P0_Adapt_Matched_vs_P0_10seed": {
+        "n": 10,
+        "mean_a": 90.51,
+        "mean_b": 90.66,
+        "mean_diff_pp": -0.16,
+        "wins_a_over_b": 3,
+        "losses_a_vs_b": 7,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 1.0
+      }
+    }
+  },
+  "r4_4_ablation_T4_violation_rate_wilcoxon_vs_A0": {
+    "A2_Cosine_NoKKT_Retrained": {
+      "n": 10,
+      "mean_a": 2.62,
+      "mean_b": 0.35,
+      "mean_diff_pp": 2.26,
+      "wins_a_over_b": 5,
+      "losses_a_vs_b": 2,
+      "ties": 3,
+      "wilcoxon_p_two_sided": 0.296875,
+      "T4_viol_p_holm": 0.296875
+    },
+    "A3_ActiveRetract_Retrained": {
+      "n": 10,
+      "mean_a": 25.35,
+      "mean_b": 0.35,
+      "mean_diff_pp": 25.0,
+      "wins_a_over_b": 9,
+      "losses_a_vs_b": 0,
+      "ties": 1,
+      "wilcoxon_p_two_sided": 0.00390625,
+      "T4_viol_p_holm": 0.0117188
+    },
+    "A4_NoDeadzoneSSM_Retrained": {
+      "n": 10,
+      "mean_a": 27.27,
+      "mean_b": 0.35,
+      "mean_diff_pp": 26.91,
+      "wins_a_over_b": 8,
+      "losses_a_vs_b": 0,
+      "ties": 2,
+      "wilcoxon_p_two_sided": 0.0078125,
+      "T4_viol_p_holm": 0.015625
+    }
+  },
+  "phase4_heldout9_7way_holm_vs_Uniform_Medium": {
+    "Phase3_Default_Taper": {
+      "t4_vs_uniform": {
+        "n": 9,
+        "mean_a": 92.06,
+        "mean_b": 62.2,
+        "mean_diff_pp": 29.86,
+        "wins_a_over_b": 9,
+        "losses_a_vs_b": 0,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.00390625
+      },
+      "ood_vs_uniform": {
+        "n": 9,
+        "mean_a": 73.57,
+        "mean_b": 51.82,
+        "mean_diff_pp": 21.75,
+        "wins_a_over_b": 8,
+        "losses_a_vs_b": 1,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0117188
+      },
+      "t4_p_holm_7way": 0.0273438,
+      "t4_dir": "up",
+      "ood_p_holm_7way": 0.058594,
+      "ood_dir": "up"
+    },
+    "NSGA2_Trial_34_NominalPeak": {
+      "t4_vs_uniform": {
+        "n": 9,
+        "mean_a": 25.56,
+        "mean_b": 62.2,
+        "mean_diff_pp": -36.63,
+        "wins_a_over_b": 2,
+        "losses_a_vs_b": 7,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0195312
+      },
+      "ood_vs_uniform": {
+        "n": 9,
+        "mean_a": 16.58,
+        "mean_b": 51.82,
+        "mean_diff_pp": -35.24,
+        "wins_a_over_b": 2,
+        "losses_a_vs_b": 7,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0195312
+      },
+      "t4_p_holm_7way": 0.0585936,
+      "t4_dir": "down",
+      "ood_p_holm_7way": 0.058594,
+      "ood_dir": "down"
+    },
+    "NSGA2_Trial_01_InvertedTaper": {
+      "t4_vs_uniform": {
+        "n": 9,
+        "mean_a": 91.06,
+        "mean_b": 62.2,
+        "mean_diff_pp": 28.86,
+        "wins_a_over_b": 8,
+        "losses_a_vs_b": 1,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0078125
+      },
+      "ood_vs_uniform": {
+        "n": 9,
+        "mean_a": 70.09,
+        "mean_b": 51.82,
+        "mean_diff_pp": 18.27,
+        "wins_a_over_b": 8,
+        "losses_a_vs_b": 1,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0117188
+      },
+      "t4_p_holm_7way": 0.046875,
+      "t4_dir": "up",
+      "ood_p_holm_7way": 0.058594,
+      "ood_dir": "up"
+    },
+    "NSGA2_Trial_05_MonotonicTaper": {
+      "t4_vs_uniform": {
+        "n": 9,
+        "mean_a": 78.86,
+        "mean_b": 62.2,
+        "mean_diff_pp": 16.67,
+        "wins_a_over_b": 7,
+        "losses_a_vs_b": 2,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0976562
+      },
+      "ood_vs_uniform": {
+        "n": 9,
+        "mean_a": 71.44,
+        "mean_b": 51.82,
+        "mean_diff_pp": 19.62,
+        "wins_a_over_b": 8,
+        "losses_a_vs_b": 1,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0742188
+      },
+      "t4_p_holm_7way": 0.148438,
+      "t4_dir": "up",
+      "ood_p_holm_7way": 0.0742188,
+      "ood_dir": "up"
+    },
+    "NSGA2_Trial_12_MonotonicTaper24": {
+      "t4_vs_uniform": {
+        "n": 9,
+        "mean_a": 86.5,
+        "mean_b": 62.2,
+        "mean_diff_pp": 24.31,
+        "wins_a_over_b": 8,
+        "losses_a_vs_b": 1,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0078125
+      },
+      "ood_vs_uniform": {
+        "n": 9,
+        "mean_a": 75.35,
+        "mean_b": 51.82,
+        "mean_diff_pp": 23.52,
+        "wins_a_over_b": 9,
+        "losses_a_vs_b": 0,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.00390625
+      },
+      "t4_p_holm_7way": 0.046875,
+      "t4_dir": "up",
+      "ood_p_holm_7way": 0.0273438,
+      "ood_dir": "up"
+    },
+    "AdvNSGA2_Trial_01_ShockOpt": {
+      "t4_vs_uniform": {
+        "n": 9,
+        "mean_a": 89.32,
+        "mean_b": 62.2,
+        "mean_diff_pp": 27.13,
+        "wins_a_over_b": 8,
+        "losses_a_vs_b": 1,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0078125
+      },
+      "ood_vs_uniform": {
+        "n": 9,
+        "mean_a": 74.48,
+        "mean_b": 51.82,
+        "mean_diff_pp": 22.66,
+        "wins_a_over_b": 9,
+        "losses_a_vs_b": 0,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.00390625
+      },
+      "t4_p_holm_7way": 0.046875,
+      "t4_dir": "up",
+      "ood_p_holm_7way": 0.0273438,
+      "ood_dir": "up"
+    },
+    "RadAwareAdvNSGA2_Trial_06": {
+      "t4_vs_uniform": {
+        "n": 9,
+        "mean_a": 83.64,
+        "mean_b": 62.2,
+        "mean_diff_pp": 21.44,
+        "wins_a_over_b": 7,
+        "losses_a_vs_b": 2,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0742188
+      },
+      "ood_vs_uniform": {
+        "n": 9,
+        "mean_a": 27.99,
+        "mean_b": 51.82,
+        "mean_diff_pp": -23.83,
+        "wins_a_over_b": 2,
+        "losses_a_vs_b": 7,
+        "ties": 0,
+        "wilcoxon_p_two_sided": 0.0195312
+      },
+      "t4_p_holm_7way": 0.148438,
+      "t4_dir": "up",
+      "ood_p_holm_7way": 0.058594,
+      "ood_dir": "down"
+    }
+  },
+  "phase2_d1_fbg_m3_vs_m2match_check": {
+    "m3_rmse": 0.10637,
+    "m2_match_rmse": 0.11279,
+    "reduction_pct": 5.69
+  }
+}

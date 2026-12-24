@@ -1178,7 +1178,12 @@ def run_r4_6_radius_aware_adv_nsga2(root: Path, cbf_cfg: TCCCBFConfig, device: t
         l2 = trial.suggest_float("l2", 0.07, 0.13)
         rd = trial.suggest_float("r_dist", 0.0085, 0.0145)
         if trial.number < len(rows):
+            # Guard against mismatched resume: only replay cached row if parameters match!
             r = rows[trial.number]
+            if not (abs(r["k1"] - k1) < 1e-3 and abs(r["r_dist"] - rd) < 1e-4):
+                raise RuntimeError(
+                    f"Resume mismatch on trial {trial.number}: delete {csv_path.name} or use Optuna RDB storage to resume safely."
+                )
         else:
             r = _eval_single_trial(k1, k2, k3, l1, l2, rd)
             r["label"] = f"RadAwareAdvNSGA2_Trial_{trial.number:02d}"

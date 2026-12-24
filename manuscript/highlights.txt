@@ -1,5 +1,5 @@
-- V&V 10 audit: 0.59 mm TPU shape error, 20 nm parity, 3.57M active sps (19.8x 12C).
-- PI-ResTDCR v2 cuts D1 tension (-9.4%) & D3 (-78%) vs matched GRU & anchors ResDR.
+- V&V 10: 0.59 mm TPU shape, 20 nm parity, 3.57M active sps (19.8x 12-vCPU).
+- PI-ResTDCR v2 cuts D1 tension (-9.4%) & D3 (-78%) RMSE vs a larger matched GRU.
 - Passive KKT-QP beats reward-matched box-clip (90.2% vs 0% T4) w/ 0/240 nat. viol.
 - Paired 720-ep GPU-CPU audit hits 100% agreement; 10-seed ablations confirm SSM.
-- Variable stiffness avoids 3-seed solver divergence (0/720 vs 116/720 uniform).
+- Tapered backbones avoid uniform-design solver blow-ups (0/720 vs 116/720 eps).

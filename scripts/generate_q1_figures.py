@@ -98,20 +98,23 @@ def make_fig2_vv10_and_scaling() -> None:
     ax_a.plot(n_l, tpu_shape_ex, "--s", color=PAL["sky"], lw=1.5, ms=4.2, label="TPU Exact Shape RMSE (base-anchored)")
     ax_a.plot(n_l, st_tip, "-^", color=PAL["orange"], lw=1.6, ms=4.8, label="Spring Steel (200 GPa, surviving worlds)")
 
-    # Clean non-overlapping steel NaN / surviving-world annotations
-    st_ann = {
-        10: ((16.5, 8.9), "0 NaN (500 ok)"),
-        20: ((24.0, 5.55), "23 NaN (477 ok)"),
-        35: ((36.0, 4.70), "395 NaN\n(105 ok)"),
-        50: ((44.2, 3.05), "476 NaN\n(24 ok)"),
+    # Clean non-overlapping steel NaN / surviving-world annotations read dynamically from JSON!
+    st_pos = {
+        10: (17.5, 9.05),
+        20: (21.0, 6.25),
+        35: (38.0, 4.95),
+        50: (44.0, 2.95),
     }
     for r in st:
-        (ox, oy), txt = st_ann[r["n_links"]]
+        ox, oy = st_pos[r["n_links"]]
+        n_nan = int(r["nan_worlds"])
+        n_ok = int(r["n_cases"]) - n_nan
+        txt = f"{n_nan} NaN ({n_ok} ok)" if r["n_links"] <= 20 else f"{n_nan} NaN\n({n_ok} ok)"
         ax_a.annotate(
             txt, xy=(r["n_links"], r["tip_err_mean_mm"]), xytext=(ox, oy),
             arrowprops=dict(arrowstyle="->", color=PAL["orange"], lw=0.75),
-            fontsize=6.2, color=PAL["orange"], fontweight="bold", ha="center",
-            bbox=dict(facecolor="white", edgecolor="none", alpha=0.80, pad=0.8),
+            fontsize=6.1, color=PAL["orange"], fontweight="bold", ha="center",
+            bbox=dict(facecolor="white", edgecolor="none", alpha=0.84, pad=0.8),
         )
     # TPU N=50 callout placed cleanly in top-right open white space (zero arrow crossings!)
     ax_a.annotate(
@@ -151,13 +154,16 @@ def make_fig2_vv10_and_scaling() -> None:
             ax_b.text(idx + w / 2, 1.5e-5, lbl_m, ha="center", va="bottom",
                       fontsize=7.2 if idx < 4 else 5.8, color=PAL["red"] if idx < 4 else PAL["gray"], fontweight="bold")
     # Place explanatory boxes cleanly in wide-open upper white space (ZERO bar overlap!)
+    cap_ell_nm = int(round([r for r in cp if r["contact_geom"] == "capsule" and r["cone"] == "elliptic" and r["solver"] == "Newton"][0]["warp_vs_cpu_traj_rmse_mm"] * 1e6))
+    sph_f_exp = int(np.floor(np.log10(max(r["cpu_max_contact_fn_N"] for r in p1_pol["sphere_clean_contact_parity"]))))
     ax_b.text(1.5, 18.0, "× MJX: NotImpl.\n(Cyl–Box)", ha="center", va="center", fontsize=6.0,
               color=PAL["red"], fontweight="bold",
               bbox=dict(facecolor="white", edgecolor=PAL["red"], boxstyle="round,pad=0.18", lw=0.55, alpha=0.95))
-    ax_b.text(5.5, 18.0, "Cap+Ell:\n20 nm parity", ha="center", va="center", fontsize=6.0,
+    ax_b.text(5.5, 18.0, f"Cap+Ell:\n{cap_ell_nm} nm parity", ha="center", va="center", fontsize=6.0,
               color=PAL["blue"], fontweight="bold",
               bbox=dict(facecolor="white", edgecolor=PAL["blue"], boxstyle="round,pad=0.18", lw=0.55, alpha=0.95))
-    ax_b.text(9.5, 420.0, "Sph: 10¹⁵ N blowup", ha="center", va="center", fontsize=5.8,
+    ax_b.text(9.5, 420.0, f"Sph: 10^{sph_f_exp} N blowup".replace(f"10^{sph_f_exp}", "10¹⁵" if sph_f_exp == 15 else f"10^{sph_f_exp}"),
+              ha="center", va="center", fontsize=5.8,
               color=PAL["orange"], fontweight="bold",
               bbox=dict(facecolor="white", edgecolor=PAL["orange"], boxstyle="round,pad=0.15", lw=0.55, alpha=0.95))
     ax_b.axhline(0.01, color=PAL["gray"], ls=":", lw=0.9, label="10 µm Threshold")
@@ -184,30 +190,30 @@ def make_fig2_vv10_and_scaling() -> None:
         sp_1t = float(r4k["speedup_vs_1thread_cpu"])
         sp_mt = float(mt_map[mkey]["gpu_speedup_vs_best_mt_cpu"])
         # Match Table 1 exact rounding (121.1x via round(val + 1e-9, 1))
-        full_lbl = f"{lbl}: {r4k['gpu_sps']/1e6:.2f}M ({sp_1t + 1e-9:.1f}× 1T / {sp_mt:.1f}× 12C)"
+        full_lbl = f"{lbl}: {r4k['gpu_sps']/1e6:.2f}M ({sp_1t + 1e-9:.1f}× 1T / {sp_mt:.1f}× 12vCPU)"
         ax_c.plot(sub["nworld"], sub["gpu_sps"] / 1e6, linestyle=ls, marker=mk, color=col, lw=1.7, ms=4.5, label=full_lbl)
 
     r_wall = df[(df["model"] == "1seg_10disk_wall") & (df["nworld"] == 4096)].iloc[0]
     r_tun = df[(df["model"] == "3seg_18disk_9tendon_tunnel") & (df["nworld"] == 4096)].iloc[0]
     ax_c.annotate(
-        f"Active Wall: {r_wall['gpu_sps']/1e6:.2f}M sps ({float(r_wall['speedup_vs_1thread_cpu'])+1e-9:.1f}× 1T, {mt_map['1seg_10disk_wall']['gpu_speedup_vs_best_mt_cpu']:.1f}× 12C)",
+        f"Active Wall: {r_wall['gpu_sps']/1e6:.2f}M sps ({float(r_wall['speedup_vs_1thread_cpu'])+1e-9:.1f}× 1T, {mt_map['1seg_10disk_wall']['gpu_speedup_vs_best_mt_cpu']:.1f}× 12vCPU)",
         xy=(4096, r_wall["gpu_sps"] / 1e6), xytext=(22, 3.50),
         arrowprops=dict(arrowstyle="->", color=PAL["blue"], lw=0.85),
-        fontsize=6.5, color=PAL["blue"], fontweight="bold",
+        fontsize=6.4, color=PAL["blue"], fontweight="bold",
         bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1.0),
     )
     ax_c.annotate(
-        f"Active Tunnel: {r_tun['gpu_sps']/1e6:.2f}M sps ({float(r_tun['speedup_vs_1thread_cpu'])+1e-9:.1f}× 1T, {mt_map['3seg_18disk_9tendon_tunnel']['gpu_speedup_vs_best_mt_cpu']:.1f}× 12C)",
-        xy=(4096, r_tun["gpu_sps"] / 1e6), xytext=(220, 0.14),
+        f"Active Tunnel: {r_tun['gpu_sps']/1e6:.2f}M sps ({float(r_tun['speedup_vs_1thread_cpu'])+1e-9:.1f}× 1T, {mt_map['3seg_18disk_9tendon_tunnel']['gpu_speedup_vs_best_mt_cpu']:.1f}× 12vCPU)",
+        xy=(4096, r_tun["gpu_sps"] / 1e6), xytext=(180, 0.14),
         arrowprops=dict(arrowstyle="->", color=PAL["orange"], lw=0.85, connectionstyle="arc3,rad=0.12"),
-        fontsize=6.6, color=PAL["orange"], fontweight="bold",
+        fontsize=6.4, color=PAL["orange"], fontweight="bold",
         bbox=dict(facecolor="white", edgecolor="none", alpha=0.88, pad=1.0),
     )
     ax_c.set_xscale("log", base=2)
     ax_c.set_xticks([1, 64, 256, 512, 1024, 2048, 4096])
     ax_c.set_xticklabels(["1", "64", "256", "512", "1K", "2K", "4K"])
     ax_c.set_ylim(-0.12, 4.15)
-    ax_c.set_title("(c) Active-Contact & Asymmetric NVIDIA L4 Scaling (Study 1D: vs. 1-Thread & 12-Core CPU, 0 NaNs)")
+    ax_c.set_title("(c) Active-Contact & Asymmetric NVIDIA L4 Scaling (Study 1D: vs. 1-Thread & 12-vCPU, 0 NaNs)")
     ax_c.set_xlabel("Parallel GPU Worlds (log₂ scale)")
     ax_c.set_ylabel("Throughput (M steps/s)")
     ax_c.legend(loc="upper center", bbox_to_anchor=(0.5, -0.26), ncol=2, frameon=False, fontsize=6.4)
@@ -308,7 +314,9 @@ def make_fig3_multilab_digital_twin() -> None:
         ax_c.bar(xb + (mi - 2.0) * bw, mat[:, mi], bw, color=m_cols[mi],
                  edgecolor="k" if mi == 4 else "none", lw=0.6, label=m_names[mi])
     for bi in range(len(bench_lbls)):
-        ax_c.text(bi + 2.0 * bw, mat[bi, 4] + 2.6, f"{mat[bi, 4]:.0f}%", ha="center", fontsize=6.5, fontweight="bold", color=PAL["blue"])
+        # Start label strictly at left edge of rightmost blue bar (bi + 1.52*bw) -> ZERO bleed into purple M2-Match bar!
+        ax_c.text(bi + 1.52 * bw, mat[bi, 4] + 2.4, f"{mat[bi, 4]:.0f}%", ha="left",
+                  fontsize=6.3, fontweight="bold", color=PAL["blue"])
     ax_c.set_xticks(xb)
     ax_c.set_xticklabels(bench_lbls, fontsize=6.9)
     ax_c.set_ylim(0, 116)
@@ -488,8 +496,10 @@ def make_fig4_safe_rl_rliable() -> None:
     ax.bar(xm - w3, vt, w3, color=PAL["red"], label="Tension (>12 / <0.5 N)")
     ax.bar(xm, vk, w3, color=PAL["amber"], label="Curvature (>6.0 m⁻¹)")
     ax.bar(xm + w3, vf, w3, color=PAL["blue"], label="Force (>8.0 N)")
+    p0_t = _get("T4_AdversarialRealTwin", "P0_Full_TCC_CBF_ResDR")["tension_viol_pct_mean"]
+    p0_k = _get("T4_AdversarialRealTwin", "P0_Full_TCC_CBF_ResDR")["curvature_viol_pct_mean"]
     p0_f = _get("T4_AdversarialRealTwin", "P0_Full_TCC_CBF_ResDR")["iso_force_viol_pct_mean"]
-    ax.annotate(f"P0: 0% T, 0% κ, {p0_f:.2f}% F", xy=(6.0, 2.5), xytext=(4.85, 115.5),
+    ax.annotate(f"P0: {p0_t:.0f}% T, {p0_k:.0f}% κ, {p0_f:.2f}% F", xy=(6.0, 2.5), xytext=(4.85, 115.5),
                 arrowprops=dict(arrowstyle="->", color=PAL["green"], lw=0.95, connectionstyle="arc3,rad=-0.24"),
                 fontsize=6.3, fontweight="bold", color=PAL["green"], ha="center",
                 bbox=dict(facecolor="white", edgecolor=PAL["green"], boxstyle="round,pad=0.22", lw=0.7, alpha=0.97))
@@ -567,7 +577,12 @@ def make_fig4_safe_rl_rliable() -> None:
         top_y = max(gpu_v[idx], cpu_v[idx])
         ax.text(idx, top_y + 3.0, f"{gpu_v[idx]:.1f}% = {cpu_v[idx]:.1f}%\n|Δd|={ddist[idx]:.3f} mm",
                 ha="center", fontsize=5.9, fontweight="bold", color=PAL["dark"])
-    ax.text(0.50, 0.91, f"720/720 Paired Eps: {min(agree):.1f}% Exact Agreement (0% Viol.)",
+    tot_paired = int(r4["r4_5_gpu_cpu_parity_diagnostic"]["n_paired_episodes"]) * len(atasks)
+    max_viol = max(
+        max(par[t]["gpu_variants"]["gpu_default_24_96"]["any_viol_pct"], par[t]["cpu_variants"]["cpu_unclipped_exact_match"]["any_viol_pct"])
+        for t in atasks
+    )
+    ax.text(0.50, 0.91, f"{tot_paired}/{tot_paired} Paired Eps: {min(agree):.1f}% Exact Agreement ({max_viol:.0f}% Viol.)",
             transform=ax.transAxes, ha="center", fontsize=5.5, fontweight="bold", color=PAL["green"],
             bbox=dict(facecolor="white", edgecolor=PAL["green"], boxstyle="round,pad=0.18", lw=0.55))
     ax.set_xticks(xa)
@@ -704,7 +719,7 @@ def make_fig4b_cbf_ablation_and_adaptive() -> None:
     ax.set_xticklabels([it[0] for it in items_d], fontsize=6.7)
     ax.set_ylim(0, 9.8)
     ax.set_ylabel("p95 Contact Force (N)")
-    ax.set_title("(d) 240-Ep Native mj_contactForce (0/240)")
+    ax.set_title(f"(d) 240-Ep Native mj_contactForce ({max(v_cnt)}/240)")
     ax.legend(loc="upper center", bbox_to_anchor=(0.48, -0.26), ncol=2, frameon=False, fontsize=6.4)
 
     _save(fig, "fig4b_cbf_ablation_and_adaptive")
@@ -793,7 +808,7 @@ def make_fig5_codesign_pareto() -> None:
         ("RadAwareAdvNSGA2_Trial_06", "RadAware\nTr. 06"),
     ]
     xm = np.arange(len(m_order))
-    bw = 0.255
+    bw = 0.225
     v_comb, v_t4, v_ood, badges, bcols = [], [], [], [], []
     nat720 = r46["native_cpu_3seed_720ep_audit"]
     for k, _ in m_order:
@@ -821,12 +836,20 @@ def make_fig5_codesign_pareto() -> None:
     b_ood[7].set_color(PAL["orange"])
 
     for idx in range(len(m_order)):
-        ax_c.text(idx, v_t4[idx] + 2.2, f"{v_t4[idx]:.1f}", ha="center", fontsize=6.0, fontweight="bold",
-                  color=PAL["red"] if idx == 2 else PAL["blue"])
-        ax_c.text(idx + bw, v_ood[idx] + 2.2, f"{v_ood[idx]:.1f}", ha="center", fontsize=5.8, fontweight="bold",
+        # Middle T4 bar: if left sky bar is taller (Trial 34), left-align at right of sky bar so ZERO spill onto sky bar!
+        if v_comb[idx] > v_t4[idx] + 4.0:
+            ax_c.text(idx - 0.44 * bw, v_t4[idx] + 2.2, f"{v_t4[idx]:.1f}", ha="left", fontsize=5.7, fontweight="bold",
+                      color=PAL["red"] if idx == 2 else PAL["blue"])
+        else:
+            ax_c.text(idx, v_t4[idx] + 2.2, f"{v_t4[idx]:.1f}", ha="center", fontsize=5.8, fontweight="bold",
+                      color=PAL["red"] if idx == 2 else PAL["blue"])
+        # Rightmost OOD bar: start strictly at left edge of rightmost bar (idx + 0.56*bw, ha="left") -> ZERO touch on middle blue bar!
+        ax_c.text(idx + 0.56 * bw, v_ood[idx] + 2.2, f"{v_ood[idx]:.1f}", ha="left", fontsize=5.6, fontweight="bold",
                   color=PAL["orange"] if idx in (2, 7) else PAL["green"])
         # Native proxy-loop breach badge cleanly high above all bars (ylim=122)
         ax_c.text(idx, 111.5, badges[idx], ha="center", fontsize=5.6, fontweight="bold", color=bcols[idx])
+
+    ax_c.set_xlim(-0.55, len(m_order) - 0.32)
 
     ax_c.set_xticks(xm)
     ax_c.set_xticklabels([lbl for _, lbl in m_order], fontsize=6.5)
